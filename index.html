@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robbery World</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="crosshair"></div>
+  <div id="hint" class="hidden"></div>
+  <div id="health"><div id="health-fill"></div></div>
+  <div id="wanted" class="hidden"></div>
+  <div id="flash"></div>
+  <div id="message" class="hidden"></div>
+  <div id="weapon"></div>
+  <div id="loot" class="hidden"></div>
+  <div id="heist" class="hidden"><span></span><div class="heist-bar"><i></i></div></div>
+  <div id="inventory" class="hidden">
+    <div id="money"></div>
+    <h2>Ekwipunek</h2>
+    <div id="slots"></div>
+    <p>Wybór: <b>1-9</b> albo kółko myszy · Zamknij: <b>Tab</b></p>
+  </div>
+
+  <div id="map" class="hidden">
+    <div class="map-top">
+      <button class="map-tab active" data-page="map">🗺️ Mapa</button>
+      <button class="map-tab" data-page="missions">⭐ Misje</button>
+      <button class="map-tab" data-page="commands">💻 Komendy</button>
+      <button class="map-close">Zamknij ✕ (M)</button>
+    </div>
+    <div class="map-page"><canvas></canvas></div>
+    <div class="missions-page hidden">
+      <div class="mission-card" data-mission="lucia">
+        <span class="mission-number">Misja 1</span>
+        <b class="mission-title">Spotkanie z Lucią</b>
+        <span class="mission-status">Gotowa</span>
+        <button class="mission-start">▶ Start</button>
+      </div>
+      <div class="mission-card" data-mission="kantor">
+        <span class="mission-number">Misja 2</span>
+        <b class="mission-title">Napad na kantor</b>
+        <span class="mission-status">Gotowa</span>
+        <button class="mission-start">▶ Start</button>
+      </div>
+      <div class="mission-card" data-mission="weapon">
+        <span class="mission-number">Misja 3</span>
+        <b class="mission-title">Daj Lucii broń</b>
+        <span class="mission-status">Gotowa</span>
+        <button class="mission-start">▶ Start</button>
+      </div>
+    </div>
+    <div class="commands-page hidden">
+      <p class="commands-note">Komendy działają w trybie <b>Sandbox</b>: naciśnij <b>~</b>, wpisz komendę i <b>Enter</b>.</p>
+      <div class="commands-list"></div>
+    </div>
+  </div>
+
+  <div id="console" class="hidden">
+    <div class="console-log"></div>
+    <input type="text" placeholder="Wpisz komendę (np. kasa 5000) i naciśnij Enter · Esc zamyka" autocomplete="off" spellcheck="false">
+  </div>
+
+  <div id="shop" class="hidden">
+    <div class="shop-top">
+      <h2>🔫 Sklep z bronią</h2>
+      <span class="shop-money"></span>
+      <button class="shop-close">Wyjdź ✕</button>
+    </div>
+    <p class="shop-notice"></p>
+    <div class="shop-list"></div>
+  </div>
+
+  <!-- intro: czarne pasy jak w kinie, napisy z rozmową i wielki napis na środku -->
+  <div id="cinema" class="hidden"><div class="bar top"></div><div class="bar bottom"></div></div>
+  <p id="subtitle" class="hidden"></p>
+
+  <div id="lucia-talk" class="hidden">
+    <p class="talk-title"><b class="talk-who">Lucia:</b> <span class="talk-question">Co robimy?</span></p>
+    <div class="talk-options"></div>
+    <p class="talk-note">Zamknij: <b>O</b> albo <b>Esc</b></p>
+  </div>
+  <div id="phone" class="hidden">
+    <div class="phone-top"><button class="phone-back" title="Wróć">←</button><b class="phone-title">Telefon</b><span class="phone-money"></span></div>
+    <div class="phone-screen"></div>
+    <p class="phone-status"></p>
+    <p class="phone-note">Schowaj: <b>↑</b> albo <b>Esc</b></p>
+  </div>
+  <p id="story-big" class="hidden"></p>
+  <p id="skip" class="hidden">Enter — pomiń intro</p>
+
+  <div id="fade"></div>
+
+  <div id="loading" class="hidden">
+    <div class="loading-image"></div>
+    <div class="loading-bottom">
+      <p class="loading-caption"></p>
+      <div class="loading-bar"><i></i></div>
+      <p class="loading-status"></p>
+    </div>
+  </div>
+
+  <div id="menu">
+    <h1>Robbery World</h1>
+    <div class="menu-main">
+      <button class="menu-play">▶ Graj</button>
+      <button class="menu-settings">⚙ Ustawienia</button>
+    </div>
+    <div class="menu-modes hidden">
+      <button class="menu-mode" data-mode="story">📖 Fabuła</button>
+      <p class="menu-mode-info">Historia od początku: napad na kasyno z bratem.</p>
+      <button class="menu-mode" data-mode="sandbox">🧪 Sandbox</button>
+      <p class="menu-mode-info">Rób, co chcesz. Klawisz <b>~</b> otwiera komendy.</p>
+      <button class="menu-back">← Wróć</button>
+    </div>
+    <p class="menu-note"></p>
+    <p class="menu-tip">Sterowanie zobaczysz w każdej chwili pod <b>Esc</b></p>
+  </div>
+
+  <div id="overlay" class="hidden">
+    <h1>Pauza</h1>
+    <p class="start">Kliknij, żeby wrócić do gry</p>
+    <ul>
+      <li><b>W A S D</b> chodzenie</li>
+      <li><b>Myszka</b> rozglądanie się</li>
+      <li><b>Spacja</b> skok</li>
+      <li><b>Shift</b> bieg</li>
+      <li><b>F</b> motor · regał w willi (tajne przejście)</li>
+      <li><b>Lewy klik</b> cios / strzał</li>
+      <li><b>Tab</b> ekwipunek i pieniądze</li>
+      <li><b>1-9</b> wybór broni</li>
+      <li><b>B</b> sklep z bronią (w sklepie)</li>
+      <li><b>E</b> (trzymaj) napad przy znaku <b>$</b></li>
+      <li><b>K</b> (trzymaj) kradzież auta, które stoi przed Tobą</li>
+      <li><b>G</b> (trzymaj) poddaj się policji</li>
+      <li><b>M</b> mapa świata, misje i lista komend</li>
+      <li><b>~</b> komendy (tylko w trybie Sandbox)</li>
+      <li><b>Esc</b> pauza</li>
+    </ul>
+    <p class="warning">Nie zaczepiaj przechodniów w <span>czerwonych koszulkach</span>, jak ich uderzysz, oddają!</p>
+    <p class="warning">Bijesz niewinnych? Przyjedzie <span>policja</span>. Zgub ją, uciekając daleko.</p>
+    <p class="warning">Łup z napadu zanieś do <span>tajnej bazy</span> w willi, wtedy zamieni się w pieniądze.</p>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

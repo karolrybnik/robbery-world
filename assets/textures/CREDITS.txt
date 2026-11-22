@@ -1,0 +1,9 @@
+Tekstury z Poly Haven (https://polyhaven.com), licencja CC0 (wolno używać za darmo, bez podpisu).
+grass.jpg       - leafy_grass
+asphalt.jpg     - asphalt_02
+sidewalk.jpg    - concrete_pavers
+plaster.jpg     - painted_plaster_wall
+roof.jpg        - grey_roof_01
+floor.jpg       - floor_tiles_06
+villa_floor.jpg - wood_floor
+concrete.jpg    - concrete_floor_02

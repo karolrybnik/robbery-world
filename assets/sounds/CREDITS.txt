@@ -1,0 +1,9 @@
+Dźwięki z OpenGameArt.org, wszystkie na licencji CC0 (domena publiczna, można używać za darmo, bez podpisu).
+
+pistol.wav       - "gunshots" (plik "22 Pistol.wav", wycięty jeden strzał)  https://opengameart.org/content/gunshots
+birds_wind.ogg   - "Birds and Wind - Ambient" (Spring Spring)                 https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth
+voices.wav       - "Children Voices" (children.wav)                           https://opengameart.org/content/children-voices
+crowd_panic.ogg  - "Crowd Shouting/Speaking Ambience"                         https://opengameart.org/content/crowd-shoutingspeaking-ambience
+screams.ogg      - "Female High Pitched Scream SFX"                           https://opengameart.org/content/female-high-pitched-scream-sfx
+scream.ogg       - "Female Scream 1"                                          https://opengameart.org/content/female-scream-1
+engine.wav       - "Racing Car Engine Sound Loops" (plik loop_0.wav)          https://opengameart.org/content/racing-car-engine-sound-loops

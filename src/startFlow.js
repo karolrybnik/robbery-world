@@ -1,0 +1,58 @@
+// Menu startowe (Graj, Ustawienia) i budzenie się w łóżku.
+import { wakeUpPose } from './wakeUp.js';
+
+// loading = ekran wczytywania (po wyborze trybu; gra startuje, gdy wszystko gotowe). onPlay(mode) = start gry.
+export function createStartFlow({ input, onPlay, loading }) {
+  const menu = document.getElementById('menu');
+  const fade = document.getElementById('fade');
+  const note = menu.querySelector('.menu-note');
+  let time = -1; // ile sekund od obudzenia; -1 = już nie wstajemy
+
+  // Ekran robi się czarny i powoli jaśnieje, a my leżymy twarzą do drzwi sypialni (albo kraty w więzieniu).
+  function wakeUp(yaw = 0) {
+    time = 0;
+    input.yaw = yaw;
+    fade.style.transition = 'none';
+    fade.style.opacity = '1';
+    void fade.offsetWidth; // przeglądarka musi "zobaczyć" czarny ekran, zanim zacznie go rozjaśniać
+    fade.style.transition = 'opacity 2s ease-in';
+    fade.style.opacity = '0';
+  }
+
+  // Graj: wybór trybu. Fabuła = intro i historia, sandbox = swobodna gra z komendami (~).
+  const main = menu.querySelector('.menu-main');
+  const modes = menu.querySelector('.menu-modes');
+  const showModes = (on) => {
+    main.classList.toggle('hidden', on);
+    modes.classList.toggle('hidden', !on);
+  };
+  menu.querySelector('.menu-play').addEventListener('click', () => showModes(true));
+  menu.querySelector('.menu-back').addEventListener('click', () => showModes(false));
+  for (const button of menu.querySelectorAll('.menu-mode')) {
+    button.addEventListener('click', () => {
+      menu.classList.add('hidden');
+      loading.show(() => {
+        onPlay(button.dataset.mode); // 'story' albo 'sandbox'
+        input.lock();
+      });
+    });
+  }
+
+  // Ustawienia zrobimy później.
+  menu.querySelector('.menu-settings').addEventListener('click', () => {
+    note.textContent = 'Ustawienia będą wkrótce!';
+  });
+
+  return {
+    wakeUp,
+    // Co klatkę: podczas wstawania ustawia, gdzie patrzymy. Zwraca, o ile niżej są oczy.
+    update(dt) {
+      if (time < 0) return 0;
+      time += dt;
+      const pose = wakeUpPose(time);
+      input.pitch = pose.pitch;
+      if (pose.done) time = -1;
+      return pose.drop;
+    },
+  };
+}

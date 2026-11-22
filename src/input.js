@@ -1,0 +1,133 @@
+// Klawiatura i myszka: zapamiętuje, co jest wciśnięte i gdzie patrzy gracz.
+import { applyMouseLook } from './player.js';
+
+// e.code działa tak samo przy każdym układzie klawiatury.
+const KEY_MAP = {
+  KeyW: 'forward',
+  KeyS: 'back',
+  KeyA: 'left',
+  KeyD: 'right',
+  Space: 'jump',
+  ShiftLeft: 'run',
+  ShiftRight: 'run',
+  KeyE: 'rob', // trzymane E: napad
+  KeyG: 'surrender', // trzymane G: poddaj się policji
+  KeyK: 'steal', // trzymane K: ukradnij auto
+};
+
+function releaseAllKeys(keys) {
+  for (const name of Object.keys(keys)) keys[name] = false;
+}
+
+export function createInput(canvas, overlay) {
+  const state = {
+    keys: { forward: false, back: false, left: false, right: false, jump: false, run: false, rob: false, surrender: false, steal: false },
+    yaw: 0,
+    pitch: 0,
+    locked: false, // true = myszka "złapana" przez grę, gramy
+    usePressed: false, // F wciśnięte (jednorazowo); gra to "zjada" w następnej klatce
+    attackPressed: false, // lewy przycisk myszy (jednorazowo), tak samo jak F
+    attackHeld: false, // lewy przycisk wciąż trzymany (broń automatyczna strzela seriami)
+    shopPressed: false, // B: otwórz sklep z bronią (jednorazowo)
+    mapPressed: false, // M: otwórz mapę (jednorazowo)
+    talkPressed: false, // O: pogadaj z Lucią (jednorazowo)
+    consolePressed: false, // ~: okienko komend w sandboxie (jednorazowo)
+    keepOverlayHidden: false, // true, gdy myszkę zwolnił sklep (wtedy nie pokazujemy ekranu pauzy)
+    inventoryPressed: false, // Tab: otwórz/zamknij ekwipunek (jednorazowo)
+    slotPressed: -1, // klawisz 1, 2 albo 3 → 0, 1, 2 (jednorazowo); -1 = nic
+    wheel: 0, // kółko myszy: 1 = w dół (następna broń), -1 = w górę (jednorazowo)
+    skipPressed: false, // Enter: pomiń intro (jednorazowo)
+  };
+
+  // Klawisze 1-9 nad literami i na klawiaturze numerycznej.
+  const slotOf = (code) => {
+    const match = /^(Digit|Numpad)([1-9])$/.exec(code);
+    return match ? Number(match[2]) - 1 : -1;
+  };
+
+  function setKey(e, pressed) {
+    const action = KEY_MAP[e.code];
+    if (!action) return;
+    state.keys[action] = pressed;
+    e.preventDefault();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Tab') e.preventDefault(); // Tab nie przeskakuje po stronie
+    if (state.locked && !e.repeat) {
+      if (e.code === 'KeyF') state.usePressed = true;
+      if (e.code === 'Tab') state.inventoryPressed = true;
+      if (e.code === 'KeyB') state.shopPressed = true;
+      if (e.code === 'KeyM') state.mapPressed = true;
+      if (e.code === 'KeyO') state.talkPressed = true;
+      if (e.code === 'ArrowUp') state.phonePressed = true; // telefon
+      if (e.code === 'Backquote') state.consolePressed = true;
+      if (e.code === 'Enter') state.skipPressed = true;
+      if (slotOf(e.code) !== -1) state.slotPressed = slotOf(e.code);
+    }
+    setKey(e, true);
+  });
+  document.addEventListener('keyup', (e) => setKey(e, false));
+
+  overlay.addEventListener('click', () => state.lock());
+
+  // Łapie myszkę (np. po kliknięciu ekranu startowego albo zamknięciu sklepu).
+  state.lock = async () => {
+    try {
+      await canvas.requestPointerLock();
+    } catch {
+      // Niektóre okienka podglądu nie pozwalają "złapać" myszki.
+      const hint = overlay.querySelector('.start');
+      if (hint) hint.textContent = `Tu nie da się złapać myszki. Otwórz grę w Chrome: ${location.href}`;
+      overlay.classList.remove('hidden');
+    }
+  };
+
+  document.addEventListener('pointerlockchange', () => {
+    state.locked = document.pointerLockElement === canvas;
+    overlay.classList.toggle('hidden', state.locked || state.keepOverlayHidden);
+    if (!state.locked) {
+      releaseAllKeys(state.keys); // pauza: postać się zatrzymuje
+      state.attackHeld = false;
+    }
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (state.locked && e.button === 0) {
+      state.attackPressed = true;
+      state.attackHeld = true;
+    }
+  });
+
+  document.addEventListener('mouseup', (e) => {
+    if (e.button === 0) state.attackHeld = false;
+  });
+
+  document.addEventListener('wheel', (e) => {
+    if (state.locked && e.deltaY !== 0) state.wheel = Math.sign(e.deltaY);
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!state.locked) return;
+    const look = applyMouseLook(state, e.movementX, e.movementY);
+    state.yaw = look.yaw;
+    state.pitch = look.pitch;
+  });
+
+  // Na końcu klatki: jednorazowe naciśnięcia zostały już obsłużone.
+  state.clearPresses = () => {
+    state.usePressed = false;
+    state.attackPressed = false;
+    state.inventoryPressed = false;
+    state.slotPressed = -1;
+    state.wheel = 0;
+    state.shopPressed = false;
+    state.mapPressed = false;
+    state.talkPressed = false;
+    state.phonePressed = false;
+    state.consolePressed = false;
+    state.skipPressed = false;
+  };
+
+  return state;
+}
