@@ -65,9 +65,10 @@ const BLOCKS = [
   { street: 'Rynek', numbers: ['9'], kind: 'house', height: 9.9, wall: '#efd980' },
   { street: 'Rynek', numbers: ['10'], kind: 'house', height: 9.9, wall: '#e3ebe8' },
   { street: 'Rynkowa', numbers: ['1'], kind: 'house', height: 9.9, wall: '#d7a7a5' },
-  { street: 'Rynek', numbers: ['11'], kind: 'house', height: 9.9, wall: '#e6c75c' },
-  { street: 'Rynek', numbers: ['12'], kind: 'house', height: 6.6, wall: '#e6d3b8' },
-  { street: 'Rynek', numbers: ['13'], kind: 'house', height: 9.9, wall: '#cfd4d8' },
+  { street: 'Rynek', numbers: ['11'], kind: 'house', height: 12.8, wall: '#c9b28c', front: [0.12, -0.99], photo: 'notariusz' },
+  { at: [1484.8, 496.2], kind: 'house', height: 14, wall: '#aab14a', front: [0.12, -0.99], photo: 'lili' },
+  { street: 'Rynek', numbers: ['12'], kind: 'house', height: 7.7, wall: '#b9bba6', front: [0.12, -0.99], photo: 'lody' },
+  { street: 'Rynek', numbers: ['13'], kind: 'house', height: 13.8, wall: '#b8ab8c', front: [0.12, -0.99], photo: 'degustacja' },
   { street: 'Rynek', numbers: ['14', '15'], kind: 'house', height: 6.6, wall: '#ecd79c' },
   { street: 'Raciborska', numbers: ['2'], wall: '#dcaa62', floors: 4 },
   { at: [2022, 166], height: 20, wall: BRICK, front: [-1, 0], towers: [
@@ -104,7 +105,8 @@ const hex = (value) => NAMES[value] ?? value;
 
 // front = w którą stronę patrzy wejście i szyld [x, z], kind i height = gdy rodzaj lub wysokość zgadlibyśmy źle.
 // towers = wieże: at = środek, size = szerokość, h = do daszku, spire = wysokość daszku, roof = jego kolor.
-// Zwraca { wall, accent, floors, kind, height, front, stripes, towers, sign } albo to, co wiadomo. center = środek budynku [x, z].
+// photo = nazwa kamienicy ze zdjęcia (PHOTOS w src/marokoFacades.js), wtedy front jest obowiązkowy.
+// Zwraca { wall, accent, floors, kind, height, front, stripes, towers, photo, sign } albo to, co wiadomo. center = środek budynku [x, z].
 export function knownLook(tags, center) {
   const real = BLOCKS.find((b) => (b.at
     ? Math.hypot(center[0] - b.at[0], center[1] - b.at[1]) < 8

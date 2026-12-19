@@ -5,6 +5,15 @@ const SHOPFRONT = 8; // najwyższa witryna sklepu w metrach
 const UPPER = [0.51, 0.985]; // piętro na obrazku domu, bez samych brzegów (inaczej widać cienkie kreski)
 const PLAIN = { name: 'blok_okna', u: [0.5, 0.5], v: [0.5, 0.5] }; // punkt samego tynku: ściana bez okien
 
+// Prawdziwe kamienice ze zdjęcia (assets/textures/rynek.jpg, wycina je tools/cutFacades.py).
+// x = od-do na obrazku w pikselach, roof: flat = płaski dach, front = dach opada w stronę ulicy.
+const PHOTO_WIDTH = 2048;
+const PHOTO_PAD = 4; // powtórzony brzeg obrazka, którego nie pokazujemy
+export const PHOTOS = {
+  lili: { x: [0, 384], roof: 'flat' }, notariusz: { x: [384, 704], roof: 'front' },
+  lody: { x: [704, 1248], roof: 'front' }, degustacja: { x: [1248, 2048], roof: 'flat' },
+};
+
 export const lengthOf = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 export const edgesOf = (ring) => ring.map((a, i) => [a, ring[(i + 1) % ring.length]]);
 const along = ([a, b], t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -103,8 +112,20 @@ const WALLS = {
   plain: (building, edge) => [piece(edge, [0, 1], [0, building.h], PLAIN)],
 };
 
+// Zdjęcie rozciągnięte na cały front, nawet gdy ten składa się z kilku krótkich ścian.
+function photoWall(edge, building, frontEdges) {
+  const [side, up] = [[-building.f[1], building.f[0]], [0, building.h]]; // side = wzdłuż frontu
+  const at = (p) => p[0] * side[0] + p[1] * side[1];
+  const ends = frontEdges.flat().map(at);
+  const [from, to] = [Math.min(...ends), Math.max(...ends)];
+  const [left, right] = [PHOTOS[building.photo].x[0] + PHOTO_PAD, PHOTOS[building.photo].x[1] - PHOTO_PAD];
+  const u = (p) => (right + ((left - right) * (at(p) - from)) / (to - from)) / PHOTO_WIDTH;
+  return [{ ...piece(edge, [0, 1], up, { name: 'rynek', u: [u(edge[1]), u(edge[0])], v: [0, 1] }), color: '#ffffff' }];
+}
+
 export function facadePieces(building, ring) {
   const edges = edgesOf(ring).filter((edge) => lengthOf(edge) > 0);
   const longest = Math.max(...edges.map(lengthOf));
-  return edges.flatMap((edge) => WALLS[building.k](building, edge, longest));
+  const photoEdges = building.photo ? edges.filter((edge) => faces(edge, building.f)) : [];
+  return edges.flatMap((edge) => (photoEdges.includes(edge) ? photoWall(edge, building, photoEdges) : WALLS[building.k](building, edge, longest)));
 }

@@ -279,7 +279,7 @@ body {
 /* Tryb Escooter Life: bez walki, więc znikają paski, broń i pomoc do zwykłej gry */
 body.escooter :is(#health, #weapon, #inventory, #loot, #heist, .city-help),
 body.escooter .map-tab,
-body:not(.escooter) :is(.escooter-help, .map-help) {
+body:not(.escooter) :is(#switches, .escooter-help, .map-help) {
   display: none;
 }
 
@@ -303,6 +303,205 @@ body.escooter #wanted {
 
 body.escooter .map-page canvas {
   cursor: grab;
+}
+
+/* Przyciski: policja, przechodnie, auta (nad ekranem pauzy, żeby dało się kliknąć) */
+#switches {
+  position: fixed;
+  left: 20px;
+  top: 20px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#switches button {
+  padding: 6px 12px;
+  border: 2px solid #22c55e;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 15px;
+  font-weight: bold;
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+}
+
+#switches button.off {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+/* Studio: przerabianie hulajnóg */
+body.in-studio :is(#switches, #street, #hint, #crosshair, #trick, #wanted) {
+  display: none;
+}
+
+.studio-black {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.studio-title {
+  margin: 0;
+  color: #fff;
+  font-size: min(18vw, 200px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 20px #ff4fd8, 0 0 60px #ff4fd8;
+  opacity: 0;
+}
+
+#studio:not(.ready) :is(.studio-panel, .studio-note, .studio-exit),
+#studio .hidden {
+  display: none;
+}
+
+.studio-panel {
+  position: fixed;
+  top: 20px;
+  bottom: 20px;
+  z-index: 4;
+  box-sizing: border-box;
+  width: min(290px, 30vw);
+  padding: 16px;
+  border: 2px solid #ff4fd8;
+  border-radius: 12px;
+  background: rgba(20, 6, 31, 0.85);
+  color: #fff;
+  overflow-y: auto;
+}
+
+.studio-panel h2 {
+  margin: 0 0 12px;
+}
+
+.studio-left {
+  left: 20px;
+}
+
+.studio-right {
+  right: 20px;
+  bottom: auto;
+  max-height: calc(100vh - 120px);
+}
+
+#studio button {
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.studio-list button,
+.studio-reset {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  text-align: left;
+}
+
+.studio-list button:hover,
+.studio-reset:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.studio-list button.on {
+  border-color: #ff4fd8;
+}
+
+.studio-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+#studio :is(.studio-tabs button, .studio-vesc) {
+  width: 100%;
+  padding: 8px 4px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: bold;
+}
+
+#studio .studio-tabs button.on {
+  border-color: #ff4fd8;
+}
+
+#studio .studio-vesc {
+  height: auto;
+  margin-bottom: 14px;
+  padding: 14px 8px;
+  background: #1d4ed8;
+}
+
+#studio .studio-vesc.on {
+  background: #16a34a;
+}
+
+.studio-rows section > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.studio-rows p {
+  margin: 0 0 6px;
+  font-weight: bold;
+}
+
+.studio-rows div :is(button, input) {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1) center / contain no-repeat;
+  cursor: pointer;
+}
+
+.studio-rows div button.on {
+  outline: 3px solid #fff;
+}
+
+.studio-note {
+  position: fixed;
+  left: 50%;
+  top: 20px;
+  z-index: 4;
+  margin: 0;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+}
+
+#studio .studio-exit {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 4;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #16a34a;
+  font-size: 20px;
+  font-weight: bold;
 }
 
 /* Nazwa ulicy, przy której stoimy */

@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { plainMaterial } from './builders.js';
 import { WHEEL_Z } from './scooterTricks.js';
-import { addPart, stemLabel } from './scooterParts.js';
+import { addPart, mergeParts, stemLabel } from './scooterParts.js';
+import { labelColor } from './studio.js';
 
 export const BAR_HEIGHT = 1.22;
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export const tube = (r, length) => new THREE.CylinderGeometry(r, r, length, 12);
 
-// group = cała hulajnoga, front = część, która skręca razem z kierownicą.
+// group = cała hulajnoga, front = część, która skręca razem z kierownicą. Zwraca funkcję, która maluje hulajnogę na inne kolory.
 export function buildFrame(group, front, { brand, look }) {
   const black = plainMaterial(0x1c1c1f, { roughness: 0.6 });
   const rubber = plainMaterial(0x0d0d0e, { roughness: 0.95 });
@@ -47,7 +48,6 @@ export function buildFrame(group, front, { brand, look }) {
   if (!look.slim) addPart(group, box(look.deck - 0.01, 0.05, 0.16), black, 0, 0.27, 0.36, -0.5); // oparcie na tylną nogę
   for (const x of [-1, 1]) {
     const edge = x * (look.deck / 2 + 0.004);
-    if (look.light) addPart(group, box(0.006, 0.014, 0.6), plainMaterial(look.light, { emissive: look.light, emissiveIntensity: 0.9 }), edge, 0.16, 0.02);
     if (!look.slim) addPart(group, box(0.006, 0.018, 0.5), accent, edge, 0.2, 0.02);
     if (look.rails) { // rama z rur: od kolumny, nad podestem, do tylnego koła
       addPart(group, tube(0.017, 0.8), body, x * (look.deck / 2 + 0.015), 0.235, 0.04, Math.PI / 2);
@@ -66,11 +66,20 @@ export function buildFrame(group, front, { brand, look }) {
     addPart(front, tube(look.column, length), stem, 0, low + length / 2, 0.05);
     addPart(front, tube(look.column + 0.012, 0.09), black, 0, 0.42, 0.05); // zawias do składania
   }
-  const light = look.stem > 0x800000; // na jasnej kolumnie czarny napis
+  const label = stemLabel(brand);
   for (const s of [-1, 1]) {
     const x = s * ((look.twin ? 0.1 : 0) + look.column + 0.002);
-    addPart(front, new THREE.PlaneGeometry(0.3, 0.055), stemLabel(brand, light ? '#111111' : '#ffffff'), x, 0.82, look.twin ? 0.035 : 0.05, 0, (s * Math.PI) / 2, Math.PI / 2)
+    addPart(front, new THREE.PlaneGeometry(0.3, 0.055), label, x, 0.82, look.twin ? 0.035 : 0.05, 0, (s * Math.PI) / 2, Math.PI / 2)
       .rotation.order = 'YXZ';
   }
   for (const x of look.twin ? [-0.05, 0.05] : [0]) addPart(front, new THREE.SphereGeometry(0.035, 10, 8), lamp, x, 0.52, look.twin ? -0.01 : 0.02 - look.column);
+  mergeParts(group);
+  mergeParts(front);
+
+  return function paint(colors) {
+    body.color.set(colors.body);
+    accent.color.set(colors.accent);
+    stem.color.set(colors.stem);
+    label.color.set(labelColor(colors.stem));
+  };
 }

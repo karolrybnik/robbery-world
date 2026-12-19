@@ -39,6 +39,7 @@ export function createInput(canvas, overlay) {
     shopPressed: false, // B: otwórz sklep z bronią (jednorazowo)
     mapPressed: false, // M: otwórz mapę (jednorazowo)
     rideMapPressed: false, // N: mapa w czasie jazdy hulajnogą (jednorazowo)
+    trackPressed: false, // Shift + J: tor do jazdy hulajnogą, wejście i wyjście (jednorazowo)
     talkPressed: false, // O: pogadaj z Lucią (jednorazowo)
     consolePressed: false, // ~: okienko komend w sandboxie (jednorazowo)
     keepOverlayHidden: false, // true, gdy myszkę zwolnił sklep (wtedy nie pokazujemy ekranu pauzy)
@@ -72,6 +73,7 @@ export function createInput(canvas, overlay) {
       if (e.code === 'KeyB') state.shopPressed = true;
       if (e.code === 'KeyM') state.mapPressed = true;
       if (e.code === 'KeyN') state.rideMapPressed = true;
+      if (e.code === 'KeyJ' && e.shiftKey) state.trackPressed = true;
       if (e.code === 'KeyO') state.talkPressed = true;
       if (e.code === 'ArrowUp') state.phonePressed = true; // telefon
       if (e.code === 'Backquote') state.consolePressed = true;
@@ -145,6 +147,7 @@ export function createInput(canvas, overlay) {
     state.shopPressed = false;
     state.mapPressed = false;
     state.rideMapPressed = false;
+    state.trackPressed = false;
     state.talkPressed = false;
     state.phonePressed = false;
     state.consolePressed = false;

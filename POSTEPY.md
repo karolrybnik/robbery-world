@@ -1,6 +1,36 @@
 # Robbery World: co już zrobiliśmy
 
-Stan na 19 grudnia 2026. Gra przechodzi wszystkie testy (448 testów).
+Stan na 19 grudnia 2026. Gra przechodzi wszystkie testy (463 testy).
+
+## 📌 Na czym skończyliśmy (19 grudnia 2026)
+
+Ostatnio robiliśmy tryb **Escooter Life** (opis niżej). Na GitHubie i na stronie https://karolrybnik.github.io/robbery-world/ jest wszystko, co opisane niżej (wysłane 19 grudnia 2026).
+
+**Ostatnio doszło:**
+- Start gry przed Orzepowicką 18A (wcześniej: ulica Budowlanych).
+- **Tor** pod Shift + J (opis niżej, w Escooter Life).
+- **Studio** w bloku Orzepowicka 18: przerabianie hulajnóg: 3 kolory, naklejki, LED-y i VESC (opis niżej, w Escooter Life).
+- Przyciski na górze: policja, przechodnie i auta (klawisze 1, 2, 3).
+- Próba prawdziwych fasad: cztery kamienice na południu Rynku (opis niżej, w Escooter Life).
+- 30 nowych hulajnóg (razem 41) w dwóch rzędach przed blokiem Orzepowicka 18.
+- Dźwięk silnika i hamowania dla każdej hulajnogi.
+- Dualtrony strzelają po **puszczeniu** W. Ostatnia zmiana: kliknięcia ok. 2 razy wolniejsze (ok. 10 na sekundę). Tempo: `SHOTS` w `scooterVoice.js`, głośność i długość: `CRACKLE` i `CRACKLE_FADE` w `scooterSounds.js`.
+
+**Pomysły, na które nie ma jeszcze decyzji (najpierw zapytać):**
+- [ ] Zapamiętywanie przeróbek ze studia po odświeżeniu strony (teraz znikają). Pytanie padło dwa razy, bez odpowiedzi.
+- [ ] Górki na pumptracku: teraz tor jest płaski, a cała mapa nie ma wysokości terenu.
+- [ ] Szybsze rysowanie przechodniów w Escooter Life: to większość rysowań w klatce (w miejscu startu ok. 5700 z ludźmi, ok. 325 bez nich), bo gra rysuje ich też za plecami gracza (`frustumCulled = false` w `characterModels.js`).
+
+**Czego nie sprawdziliśmy:**
+- Toru po złagodzeniu zakrętów: czy są już dość łagodne (w grze dojechaliśmy tylko do pierwszego, całe okrążenie sprawdza test).
+- Naklejek i LED-ów na wszystkich 41 modelach (oglądaliśmy KuKirina G3 Pro i VSETT 8).
+- Dźwięku silnika i płynności gry z VESC oraz tego, czy w zwykłym Chrome myszka działa od razu po wyjściu ze studia.
+- Jak brzmią hulajnogi i strzały Dualtrona na słuch, i czy tempo kliknięć jest już dobre.
+- Wyłączania policji przyciskiem w czasie pościgu (w samej grze).
+- Wyglądu 30 nowych hulajnóg na zdjęciach. Z nowych jeździliśmy w grze tylko KuKirinem G3.
+- Płynności gry na powiększonej mapie i przy rzędach hulajnóg (na oko, w zwykłym oknie Chrome).
+- Jazdy 200 km/h w samej grze (w grze było 46 km/h, resztę sprawdzają testy) i przejazdu po pumptracku.
+- Kolorów zgadniętych bez dobrego zdjęcia: Dworek 17 i 21, Świętego Józefa 20 i 20A, część kamienic w centrum, jeden ceglany budynek kampusu. Poprawia się je w `tools/marokoColors.js`, potem `node tools/buildMaroko.js` (pobiera dane z internetu) i `npm test`.
 
 ## Jak uruchomić grę
 
@@ -42,14 +72,18 @@ Stan na 19 grudnia 2026. Gra przechodzi wszystkie testy (448 testów).
 - Osobny tryb z menu startowego: **chodzenie** (WASD, myszka, Shift, spacja) i **jazda hulajnogą**. Nie ma walki, misji ani telefonu.
 - Mapa jest wzorowana na trzech dzielnicach Rybnika: **Maroko-Nowiny**, **Smolna** i **Śródmieście** (centrum miasta), w prawdziwej wielkości: prawdziwy układ ulic, rond i ok. 4400 budynków. Między dzielnicami nie ma muru, do centrum dojeżdża się np. ulicą Raciborską. Na znanych miejscach są szyldy (np. C.H. Wanda, Bushido, kościół, szkoły).
 - **Śródmieście:** Rynek z ratuszem i kolorowymi kamienicami, bazylika z dwiema wieżami, Focus Park, Rybnik Plaza, teatr, zamek, dworzec PKP, sąd, policja. Wieże wpisuje się w `tools/marokoColors.js` (`towers`). Kamienice bez danych dookoła Rynku mają zgadnięte 3 piętra.
+- **Prawdziwe fasady (próba):** cztery kamienice na południu Rynku (Lili, notariusz, LODY, De'Gustacja) mają ściany ze zdjęcia z Mapillary. Obrazek `assets/textures/rynek.jpg` robi `tools/cutFacades.py`, miejsca na obrazku są w `PHOTOS` (`src/marokoFacades.js`), a budynek dostaje zdjęcie przez `photo` w `tools/marokoColors.js`. Autor zdjęcia i licencja: `assets/textures/CREDITS.txt`.
 - **Osiedle Dworek** (między Świętego Józefa a ulicą Dworek): 9 wieżowców z prawdziwymi kolorami, balkonami, budką windy na dachu, tabliczką z numerem i drzewami dookoła. Lista kolorów: `DWOREK` w `tools/marokoColors.js`, wygląd ścian: `highriseWall` w `marokoFacades.js`.
 - **Kampus** przy ulicy Rudzkiej: ceglany Uniwersytet, dwa budynki Politechniki, park i asfaltowy pumptrack (na razie płaski, bez górek).
 - Duże modele są pocięte na kwadraty 250 m (`batch.js`), więc gra rysuje tylko tę część miasta, na którą patrzysz.
 - Dookoła wszystkich dzielnic stoi **szary mur**. Jego przebieg jest przybliżony.
-- Start: ulica Budowlanych, naprzeciwko C.H. Wanda. Powrót do menu: F5.
+- Start: chodnik przed wejściem **Orzepowicka 18A**, twarzą do bloku i rzędów hulajnóg (`SPAWN` w `marokoMap.js`). Powrót do menu: F5.
 - **M** (pieszo) otwiera mapę dzielnicy z nazwami ulic (kółko myszy przybliża, przeciąganie przesuwa). Na górze ekranu widać nazwę ulicy, przy której stoisz.
 - **Hulajnoga Joyor T10:** stoi obok startu. **F** = wsiądź/zsiądź, **W** gaz, **S** hamulec, **A D** skręt, **M** = tryb Single/Dual, **N** = mapa w czasie jazdy. **Dual** (na start): najwyżej **84 km/h** na liczniku, rozpędza się ok. 7 s, świat ucieka 1,7 raza szybciej, a widok się rozszerza i drży. **Single**: najwyżej **50 km/h**, bez tych efektów. Liczby trybów: `MODES` w `scooter.js`, im szybciej, tym szerzej skręca. Widok z oczu: kierownica, ręce i licznik, który pokazuje prędkość i przejechane kilometry. Na mapie to niebieska kropka.
-- **Inne hulajnogi:** 10 prawdziwych modeli stoi w rzędzie przed blokiem **Orzepowicka 18** (od strony ulicy): Dualtron Thunder 3 (200 km/h celowo szybciej, prawdziwy ok. 100), KuKirin G2 Max (55), G3 Pro (65) i G4 Max (86), Kaabo Wolf King GTR (105), VSETT 10+ (80), NAMI Burn-E 2 Max (96), InMotion RS (110), Segway Ninebot Max G2 (25) i Xiaomi 4 Pro (25). Podejdź i wciśnij **F**. Pozostałe prędkości podaje producent, wygląd jest ze zdjęć i uproszczony. Modele z jednym silnikiem nie mają Dual. Nowy model dopisujesz w `scooterTypes.js`, miejsce rzędu to `PARKING` w `scooterFleet.js`, a rysuje je `scooterFrame.js`.
+- **Inne hulajnogi:** 40 prawdziwych modeli stoi w dwóch rzędach przed blokiem **Orzepowicka 18** (od strony ulicy): Dualtron Thunder 3 (200 km/h celowo szybciej, prawdziwy ok. 100), KuKirin G2 Max (55), G3 Pro (65) i G4 Max (86), Kaabo Wolf King GTR (105), VSETT 10+ (80), NAMI Burn-E 2 Max (96), InMotion RS (110), Segway Ninebot Max G2 (25) i Xiaomi 4 Pro (25). Podejdź i wciśnij **F**. Pozostałe prędkości podaje producent, wygląd jest ze zdjęć i uproszczony. Modele z jednym silnikiem nie mają Dual. Nowy model dopisujesz w `scooterTypes.js`, miejsce rzędu to `PARKING` w `scooterFleet.js`, a rysuje je `scooterFrame.js`.
+- **Studio (przerabianie hulajnóg):** różowe drzwi z szyldem STUDIO w bloku **Orzepowicka 18**, ok. 25 m na lewo od startu. Wejdź w nie pieszo: drzwi się rozsuwają i świeci napis STUDIO. Po lewej wybierasz hulajnogę, po prawej są zakładki. **Kolory:** 1 (rama i podest), 2 (dodatki) i 3 (kolumna kierownicy), z gotowych albo własny. **Naklejki:** 10 wzorów, te same dla każdej hulajnogi, w 3 miejscach (kolumna, boki podestu, podest z góry). **LED:** osobny kolor pod podestem, na kolumnie, kołach i kierownicy. **VESC:** hulajnoga jedzie 3 razy szybciej (żadna powyżej 300 km/h) i mocniej rusza, a trzymając **S** na postoju, jedziesz tyłem do 30 km/h (policja też to widzi). Wyjście: zielony przycisk albo Esc. Przeróbki widać potem na ulicy i w czasie jazdy, ale **znikają po odświeżeniu strony**. Drzwi, czas animacji i lista kolorów: `studio.js`, wygląd pokoju: `studioRoom.js`, działanie: `studioFlow.js`, zakładki: `studioPanel.js`, rysunki naklejek: `stickers.js`, gdzie są na hulajnodze: `scooterExtras.js`, liczby VESC: `VESC` w `scooter.js`.
+- **Tor (Shift + J):** osobna trasa na łące: ok. 6 km w kółko, długie proste i 7 łagodnych zakrętów (84 km/h bez hamowania), bariery (czerwono-białe = zakręt). Nie ma tam aut, ludzi ani policji. Zawsze zaczynasz na hulajnodze: tej, na której jedziesz, albo najbliższej, albo ostatnio używanej. Drugi raz **Shift + J** = powrót dokładnie w to samo miejsce. Wejście kończy pościg policji. Zakręty wpisuje się w `CORNERS` w `track.js`, wygląd: `trackModel.js`.
+- **Druga dostawa (30 modeli):** Dualtron X Limited (101), New Storm Limited (100), Victor Luxury+ (80), Achilleus (72), Togo (40); Kaabo Mantis King GT (70), Mantis X Plus (50), Wolf Warrior X Pro (70); KuKirin G4 (70), G3 (50), G2 Pro (45), S1 Max (25); VSETT 9+ (53) i 8 (40); InMotion Climber (38) i S1 (30); Segway GT3 Pro (80), GT2 (70), GT1 (60), ZT3 Pro (40); Teverun Fighter Supreme (120); Apollo Pro (70), Phantom V3 (66), Go (44); Motus PRO 10 GT (74) i Scooty 10 (20); Joyor S10-S (65), NIU KQi3 Max (35), Varla Eagle One Pro (65), Unagi Voyager (32). Prędkości są od producentów i ze sklepów (źródła czasem się różnią), a kolory, kształty i liczniki nowych marek są uproszczone, **bez sprawdzania na zdjęciach**. Miejsca na więcej modeli: trzeba dopisać rząd w `PARKING.rows`.
 - **Oryginalne liczniki** (`scooterDisplays.js`, rysowane ze zdjęć): Dualtron ma Minimotors EY4, KuKiriny sześciokątny ekran, Kaabo ekran z głową wilka, VSETT dwa zegary, NAMI kolorowy pierścień, InMotion łuk i 2WD, Segway i Xiaomi wąski panel, Joyor ekran z numerem biegu. Bateria jest zawsze pełna, bo w grze jej nie ma.
 - **Tricki na hulajnodze** (liczby w `scooterTricks.js`, napis i pasek w `trickHud.js`):
   - **Wheelie:** jedź i stuknij **Ctrl**. Za wysoko = **lewy klik**, za nisko = **prawy klik**. Biała kreska ma być na zielonym. Przechylisz za mocno: upadek, po 2 s sam wstajesz.
@@ -59,6 +93,7 @@ Stan na 19 grudnia 2026. Gra przechodzi wszystkie testy (448 testów).
   - **Tricki w czasie wheelie:** trzymaj **F1** = jedna ręka, **F2** = noga za ramę (można razem).
   - Ctrl + W zamyka kartę w przeglądarce, dlatego W wciskamy pierwsze, a Ctrl tylko stukamy. Na wszelki wypadek przeglądarka pyta przed zamknięciem.
 - **Policja** (liczby: `POLICE` w `marokoPolice.js`, wygląd i syrena w `marokoPoliceFlow.js`): 4 radiowozy jeżdżą w ruchu ulicznym. Gonią, gdy zobaczą wheelie albo ponad 25 km/h na liczniku. Widzą do 55 m przed sobą, ale nie przez budynki. Zgubisz ich, gdy nie widzą Cię przez 5 s. Dual jest od nich szybszy, Single wolniejszy (trzeba się schować za budynkami). Kto stanie przy radiowozie na ok. 2 s, dostaje mandat (3,5 s postoju), potem przez 10 s jest spokój.
+- **Przyciski na górze** (`marokoSwitches.js`): włączają i wyłączają **policję**, **przechodniów** i **auta**. W czasie jazdy klawisze **1**, **2**, **3**, w pauzie (Esc) można kliknąć myszką. Wyłączenie policji kończy też pościg.
 - **Auta i przechodnie:** 34 auta jeżdżą prawą stroną po prawdziwych ulicach (na rondach w dobrą stronę), łączą się „na suwak” i hamują przed Tobą i przed ludźmi. 26 przechodniów chodzi chodnikami, omija Cię, a przed jadącym autem czeka. Przez auta i ludzi nie da się przejść, ale nikomu nic się nie dzieje. Kto zostanie daleko, pojawia się znowu bliżej gracza. Liczby: `CARS` i `WALKERS` w `marokoLife.js`.
 - **Grafika**: obrazki z Higgsfield (GPT Image 2.6) w `assets/textures`: ściany z oknami i balkonami, domy, sklepy, garaże, dachówki, trawa, asfalt, kostka, mur, drzewo i niebo. Tynk jest na nich jaskrawozielony, a gra zamienia go na kolor budynku.
 - **Prawdziwe kolory i piętra bloków** są w `tools/marokoColors.js` (spisane ze zdjęć ulic i z OpenStreetMap). Chcesz zmienić kolor bloku? Popraw go tam i uruchom `node tools/buildMaroko.js`. Kominka 37 i 39 nie miały zdjęcia (zgadnięte), a budynki bez danych dostają pasujący kolor.
@@ -148,7 +183,9 @@ Wszystkie dźwięki są darmowe (licencja CC0), a ich źródła są w `assets/so
 - strzały (bliżej głośniej, dalej ciszej);
 - ptaki i wiatr;
 - głosy ludzi w mieście;
+- syrena policji w Escooter Life (wcześniej mogła być niema, bo dźwięk zostawał wyciszony po menu);
 - silnik motoru (im szybciej, tym wyżej);
+- hulajnogi w Escooter Life: każda z 41 ma swój dźwięk silnika i hamowania, robiony przez grę bez plików (`scooterSounds.js` = liczby, `scooterVoice.js` = granie). Moce i rodzaje hamulców są głównie ze scooterrank.com i instrukcji. Rodzaj sterownika jest potwierdzony tylko dla Thundera 3, Wolf King GTR, Mantis King GT i NAMI, reszta jest zgadnięta. Barwa (`tone`) też jest dobrana przez nas. **Dualtrony strzelają** po puszczeniu gazu (`CRACKLE`), najmocniej zaraz po puszczeniu W i przy dużej prędkości;
 - krzyki: tylko w środku kasyna w czasie napadu i na ulicy, gdy ktoś usłyszy strzał.
 
 ## Mapa (klawisz M)

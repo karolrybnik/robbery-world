@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { plainMaterial } from './builders.js';
 import { WHEEL_Z, lying, tiltPoint, wobbleAngle } from './scooterTricks.js';
-import { addDisplay, addPart } from './scooterParts.js';
+import { addDisplay, addPart, mergeParts } from './scooterParts.js';
 import { BAR_HEIGHT, box, buildFrame, tube } from './scooterFrame.js';
+import { addExtras } from './scooterExtras.js';
+import { factorySetup } from './studio.js';
 
 const VISIBLE = 130; // dalej hulajnogi są za małe, żeby je rysować (metry)
 
@@ -18,7 +20,10 @@ export function createScooterModel(scene, type) {
   front.position.z = -WHEEL_Z;
   group.add(front);
 
-  buildFrame(group, front, type);
+  const paint = buildFrame(group, front, type);
+  const dress = addExtras(group, front, type, BAR_HEIGHT);
+  const setUp = (setup) => { paint(setup); dress(setup); };
+  setUp(factorySetup(type.look));
   const stand = addPart(group, box(0.015, 0.2, 0.02), grey, -0.13, 0.1, 0.2, 0, 0, -0.35); // nóżka, gdy hulajnoga stoi
 
   // Kierownica: rura, gripy, klamki hamulców i manetka gazu.
@@ -31,6 +36,8 @@ export function createScooterModel(scene, type) {
     addPart(bars, box(0.15, 0.012, 0.02), grey, side * 0.2, -0.005, -0.055, 0, side * 0.2);
     addPart(bars, box(0.04, 0.04, 0.045), black, side * 0.15, 0, 0);
   }
+
+  mergeParts(bars);
 
   // Licznik na środku, pochylony w stronę oczu.
   const unit = new THREE.Group();
@@ -67,6 +74,7 @@ export function createScooterModel(scene, type) {
   scene.add(group);
 
   return {
+    setUp, // wygląd ze studia: kolory, naklejki, LED-y i VESC (factorySetup w studio.js)
     // viewer = gdzie jest gracz: dalekich hulajnóg nie rysujemy.
     update(scooter, riding, time, viewer) {
       group.visible = Math.hypot(scooter.x - viewer.x, scooter.z - viewer.z) < VISIBLE;

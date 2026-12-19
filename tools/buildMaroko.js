@@ -226,7 +226,7 @@ const map = {
   wall: flat(WALL),
   buildings: buildings.map((b) => ({
     k: b.kind, h: b.h, p: flat(b.ring), ...(b.look.wall && { c: b.look.wall }), ...(b.look.accent && { a: b.look.accent }),
-    ...(b.look.front && { f: b.look.front }), ...(b.look.stripes && { s: b.look.stripes }), ...(b.look.towers && { t: b.look.towers }), ...(b.sign && { sign: b.sign }),
+    ...(b.look.front && { f: b.look.front }), ...(b.look.stripes && { s: b.look.stripes }), ...(b.look.towers && { t: b.look.towers }), ...(b.look.photo && { photo: b.look.photo }), ...(b.sign && { sign: b.sign }),
   })),
   roads: roads.map((r) => ({ t: r.type, w: r.width, ...(r.lined && { lined: 1 }), ...(r.oneway && { o: 1 }), ...(r.name && { n: r.name }), p: flat(r.points) })),
   parkings: parkings.map(flat),

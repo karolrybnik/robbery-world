@@ -5,7 +5,7 @@ import { texturedMaterial } from './textures.js';
 import { TILE } from './surfaces.js';
 import { signedArea, toPoints } from './marokoMap.js';
 import { bothSidesLit, createBatch, flatShape, trianglesOf, wallPiece } from './batch.js';
-import { edgesOf, facadePieces, frontEdge, lengthOf } from './marokoFacades.js';
+import { PHOTOS, edgesOf, facadePieces, frontEdge, lengthOf } from './marokoFacades.js';
 import { gableRoof, splitAtRidge, wallsUnderRoof, widen } from './marokoRoofs.js';
 
 // Gdy nie wiemy, jaki kolor ma budynek naprawdę, dostaje jeden z tych.
@@ -92,14 +92,15 @@ export function buildBuildings(scene, map) {
     const palette = b.k === 'house' ? HOUSE_COLORS : BLOCK_COLORS;
     const color = b.c ?? palette[(i * 7) % palette.length];
     for (const part of facadePieces(b, ring)) wallPiece(batchFor(part.name), part, part.color ?? (part.accent ? b.a : color));
-    const roof = b.k === 'house' && gableRoof(ring, signedArea(ring));
+    const shape = PHOTOS[b.photo]?.roof;
+    const roof = b.k === 'house' && shape !== 'flat' && gableRoof(ring, signedArea(ring), shape === 'front' ? b.f : null);
     if (roof) addGable(tiles, gables, roof, ring, b.h, color, ROOF_TINTS[(i * 3) % ROOF_TINTS.length]);
     else if (b.k === 'stripes') flatShape(greenRoofs, ring, b.h, TILE.trawnik);
     else flatShape(flatRoofs, ring, b.h, TILE.asfalt);
     for (const tower of b.t ?? []) addTower(gables, tower, color);
     if (b.sign) addSign(scene, b, ring);
   });
-  for (const [name, batch] of Object.entries(facades)) batch.addTo(scene, paintedMaterial(name), { shadow: true });
+  for (const [name, batch] of Object.entries(facades)) batch.addTo(scene, name === 'rynek' ? texturedMaterial(name, 1, 1) : paintedMaterial(name), { shadow: true });
   gables.addTo(scene, bothSidesLit(paintedMaterial('blok_okna')), { shadow: true });
   tiles.addTo(scene, bothSidesLit(texturedMaterial('dachowka', 1, 1)), { shadow: true });
   greenRoofs.addTo(scene, texturedMaterial('trawnik', 1, 1, 0xd8c79a), { shadow: true });

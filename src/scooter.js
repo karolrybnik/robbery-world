@@ -30,17 +30,39 @@ export const MODES = {
   dual: { label: 'DUAL', maxSpeed: SCOOTER.maxSpeed, boost: 1.7, startAccel: 8, endAccel: 1, brake: 12, sideGrip: 11, fastFov: 102, shake: 0.008 },
 };
 
-// Joyor T10 stoi na chodniku przy ulicy Budowlanych, obok miejsca startu. model = nazwa z scooterTypes.js.
-export function createScooter({ x = 198.3, z = -216.2, heading = 1.36, model = 't10' } = {}) {
+// VESC ze studia (scooter.vesc = true): mocny sterownik silnika. Hulajnoga jest parę razy szybsza i umie jechać tyłem.
+// limit = szybciej nie pojedzie żadna, reverse = najszybciej do tyłu (oba w km/h), maxAccel = najmocniejszy start (m/s²)
+export const VESC = { power: 3, limit: 300, reverse: 30, maxAccel: 30, brake: 2 };
+
+// Najwyższa prędkość na liczniku w km/h.
+export function topSpeed({ model, vesc = false }) {
+  const { top } = SCOOTERS[model];
+  return vesc ? Math.min(VESC.limit, top * VESC.power) : top;
+}
+
+// Joyor T10 stoi na chodniku przed Orzepowicką 18A, obok miejsca startu. model = nazwa z scooterTypes.js.
+export function createScooter({ x = -184.8, z = -100, heading = -0.22, model = 't10' } = {}) {
   const mode = SCOOTERS[model].dual ? 'dual' : 'single';
-  return { x, z, heading, model, speed: 0, steer: 0, lean: 0, trip: 0, mode, boost: MODES[mode].boost, ...noTrick() };
+  return { x, z, heading, model, speed: 0, steer: 0, lean: 0, trip: 0, vesc: false, mode, boost: MODES[mode].boost, ...noTrick() };
 }
 
 // Liczby trybu dla tej hulajnogi. Dwa silniki: Dual = cała moc, Single = najwyżej 50. Jeden silnik: zawsze Single z jej prędkością.
 export function modeOf(scooter) {
+  const mode = stockMode(scooter);
+  if (!scooter.vesc) return mode;
+  return {
+    ...mode,
+    maxSpeed: Math.min(VESC.limit / KMH, mode.maxSpeed * VESC.power),
+    startAccel: Math.min(VESC.maxAccel, mode.startAccel * VESC.power),
+    endAccel: mode.endAccel * VESC.power,
+    brake: mode.brake * VESC.brake, // z dużej prędkości trzeba się jakoś zatrzymać
+  };
+}
+
+function stockMode(scooter) {
   const { top, dual } = SCOOTERS[scooter.model];
   const mode = MODES[scooter.mode];
-  if (dual && scooter.mode === 'single') return mode;
+  if (dual && scooter.mode === 'single') return { ...mode, maxSpeed: (top > 50 ? 50 : top * 0.7) / KMH }; // na jednym silniku zawsze wolniej
   const power = dual ? top / 84 : top / 50; // szybsza hulajnoga mocniej rusza
   return { ...mode, maxSpeed: top / KMH, startAccel: mode.startAccel * Math.max(0.6, Math.min(2.4, power)) };
 }
@@ -66,6 +88,7 @@ export function stepScooter(scooter, keys, dt, walls) {
   const spec = {
     ...SCOOTER,
     maxSpeed: Math.max(mode.maxSpeed, speed - SCOOTER.slowDown * dt),
+    maxReverse: scooter.vesc ? VESC.reverse / KMH : SCOOTER.maxReverse,
     brake: mode.brake,
     accel: mode.endAccel + (mode.startAccel - mode.endAccel) * Math.max(0, 1 - speed / mode.maxSpeed),
     turnRate: Math.min(SCOOTER.turnRate, mode.sideGrip / Math.max(speed, 0.1)),

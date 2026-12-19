@@ -1,16 +1,17 @@
-// Wszystkie hulajnogi na mapie: Joyor T10 przy starcie i rząd innych modeli przed blokiem Orzepowicka 18.
+// Wszystkie hulajnogi na mapie: Joyor T10 przy starcie i dwa rzędy innych modeli przed blokiem Orzepowicka 18.
 import { canMountScooter, createScooter } from './scooter.js';
 import { SCOOTERS } from './scooterTypes.js';
 
-// Trawnik między blokiem a chodnikiem. Rząd stoi wzdłuż ściany, a hulajnogi patrzą na ulicę.
-export const PARKING = { x: -178.9, z: -110.6, along: [-0.2186, 0.9758], gap: 2.1, heading: 1.35 };
+// Trawnik między blokiem a chodnikiem. Rzędy stoją wzdłuż ściany, a hulajnogi patrzą na ulicę.
+export const PARKING = { x: -178.9, z: -110.6, along: [-0.2186, 0.9758], gap: 2.1, heading: 1.35, inRow: 20, rows: [1.3, -1.7] }; // rows = o ile metrów rząd jest bliżej ulicy
 
 export function createFleet() {
   const parked = Object.keys(SCOOTERS).filter((model) => model !== 't10');
-  const { x, z, along, gap, heading } = PARKING;
+  const { x, z, along, gap, heading, inRow, rows } = PARKING;
   return [createScooter(), ...parked.map((model, i) => {
-    const s = (i - (parked.length - 1) / 2) * gap;
-    return createScooter({ x: x + along[0] * s, z: z + along[1] * s, heading, model });
+    const s = ((i % inRow) - (inRow - 1) / 2) * gap;
+    const out = rows[Math.floor(i / inRow)];
+    return createScooter({ x: x + along[0] * s - Math.sin(heading) * out, z: z + along[1] * s - Math.cos(heading) * out, heading, model });
   })];
 }
 

@@ -3,7 +3,7 @@
 import { SETTINGS, createPlayer, stepPlayer } from './player.js';
 
 export const WALL_HEIGHT = 6; // szary mur dookoła dzielnicy
-export const SPAWN = { x: 200, y: 0, z: -214.7, yaw: 0.4 }; // chodnik przy ulicy Budowlanych, twarzą do C.H. Wanda
+export const SPAWN = { x: -185.2, y: 0, z: -98, yaw: -1.79 }; // chodnik przed wejściem Orzepowicka 18A, twarzą do bloku
 const CELL = 10; // świat podzielony na kwadraty 10 x 10 m: sprawdzamy tylko ściany w pobliżu
 const MAX_MOVE = 0.2; // dłuższy krok dzielimy na kawałki, żeby nie przeskoczyć przez ścianę
 const TRUNK = 0.25; // pół grubości pnia

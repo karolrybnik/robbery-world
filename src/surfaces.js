@@ -5,6 +5,7 @@ export const TILE = {
   // Escooter Life (obrazki z Higgsfield). Na ścianach zielony tynk gra zamienia na kolor budynku.
   trawnik: 5, asfalt: 5, kostka: 2.4, dachowka: 3, mur: 6, niebo: 1, drzewo: 1,
   blok_balkon: 6, blok_okna: 6, dom: 7, sklep: 8, garaz: 3,
+  rynek: 1, // prawdziwe kamienice ze zdjęcia, nakładane raz (bez powtarzania)
 };
 export const TEXTURE_NAMES = Object.keys(TILE);
 

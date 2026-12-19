@@ -30,6 +30,13 @@ export function createPoliceFlow(scene, { walls, audio }) {
     get holding() { return police.hold > 0; }, // policjant wypisuje mandat, gracz stoi
     get units() { return police.units; }, // radiowozy poza zwykłym ruchem
 
+    // Policja wyłączona przyciskiem: koniec pościgu i mandatu, radiowozy znikają (włączona pojawi się w update).
+    clear() {
+      police = createPolice();
+      newsLeft = 0;
+      for (const { group } of models.values()) group.visible = false;
+    },
+
     // Jedna klatka. Zwraca { life, caught }: ruch uliczny po zmianach i czy właśnie nas złapali.
     update(life, player, scooter, riding, dt) {
       time += dt;
@@ -42,6 +49,7 @@ export function createPoliceFlow(scene, { walls, audio }) {
       const chasing = isChasing(police);
       for (const car of [...step.life.cars.filter((c) => c.police), ...police.units]) {
         if (!models.has(car.id)) models.set(car.id, createPoliceCarModel(scene));
+        models.get(car.id).group.visible = true;
         updatePoliceCarModel(models.get(car.id), car, time, chasing && police.units.includes(car));
       }
       return { life: step.life, caught: step.event === 'caught' };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { facadePieces, frontEdge, lengthOf } from '../src/marokoFacades.js';
+import { PHOTOS, facadePieces, frontEdge, lengthOf } from '../src/marokoFacades.js';
 import { gableRoof, splitAtRidge, wallsUnderRoof, widen } from '../src/marokoRoofs.js';
 import { knownLook } from '../tools/marokoColors.js';
 import { signedArea, toPoints } from '../src/marokoMap.js';
@@ -102,4 +102,23 @@ test('wieżowiec z Dworku: ściany bez dziur, z przodu okna i jasne prostokąty,
   const whole = ring.reduce((sum, a, i) => sum + Math.hypot(ring[(i + 1) % ring.length][0] - a[0], ring[(i + 1) % ring.length][1] - a[1]), 0) * block.h;
   assert.ok(Math.abs(area - whole) < 0.5);
   assert.ok(pieces.some((p) => p.accent) && pieces.some((p) => p.name === 'blok_balkon'));
+});
+
+test('kamienice z Rynku mają na froncie całe zdjęcie: raz, od brzegu do brzegu i nie w lustrze', () => {
+  const houses = map.buildings.filter((b) => b.photo);
+  assert.deepEqual(houses.map((b) => b.photo).sort(), Object.keys(PHOTOS).sort());
+  for (const b of houses) {
+    const parts = facadePieces(b, toPoints(b.p)).filter((p) => p.name === 'rynek');
+    const [left, right] = PHOTOS[b.photo].x.map((x) => x / 2048);
+    const us = parts.flatMap((p) => p.u);
+    assert.ok(Math.abs(Math.min(...us) - left) < 0.01 && Math.abs(Math.max(...us) - right) < 0.01, b.photo);
+    for (const p of parts) assert.ok(p.u[0] < p.u[1], 'zdjęcie nie jest odbite w lustrze');
+    assert.ok(parts.every((p) => p.y[0] === 0 && p.y[1] === b.h));
+  }
+});
+
+test('dach może opadać w stronę ulicy, nawet gdy dom jest głęboki', () => {
+  const deep = box(10, 20);
+  assert.ok(Math.abs(gableRoof(deep, 200).side[1]) < 0.01, 'zwykle kalenica biegnie wzdłuż dłuższego boku');
+  assert.ok(Math.abs(gableRoof(deep, 200, [0, -1]).side[1]) > 0.99, 'a tu dach opada do ulicy');
 });

@@ -1,5 +1,6 @@
 // Części hulajnogi: licznik z ekranem, napis na kolumnie i dokładanie brył do modelu.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeCanvas, plainMaterial } from './builders.js';
 import { readout } from './scooter.js';
 import { DISPLAYS } from './scooterDisplays.js';
@@ -11,6 +12,18 @@ export function addPart(parent, geometry, material, x, y, z, rx = 0, ry = 0, rz 
   mesh.castShadow = true;
   parent.add(mesh);
   return mesh;
+}
+
+// Skleja nieruchome części z tego samego materiału w jedną bryłę: przy 40 hulajnogach gra rysuje dużo mniej rzeczy.
+export function mergeParts(parent) {
+  const byMaterial = new Map();
+  for (const part of parent.children.filter((child) => child.isMesh)) {
+    part.updateMatrix();
+    if (!byMaterial.has(part.material)) byMaterial.set(part.material, []);
+    byMaterial.get(part.material).push(part.geometry.applyMatrix4(part.matrix));
+    parent.remove(part);
+  }
+  for (const [material, geometries] of byMaterial) addPart(parent, mergeGeometries(geometries), material, 0, 0, 0);
 }
 
 function canvasTexture(canvas) {
@@ -45,10 +58,11 @@ export function addDisplay(parent, { top, display }) {
   };
 }
 
-export function stemLabel(brand, color = '#ffffff') {
+// Biały napis: jego kolor zmienia się w materiale (material.color).
+export function stemLabel(brand) {
   const canvas = makeCanvas(256, 64);
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = color;
+  ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 52px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

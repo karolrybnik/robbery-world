@@ -154,15 +154,30 @@ function joyor(ctx, { speed, trip, dual }) {
 }
 
 // Segway i Xiaomi: wąski czarny panel na kolumnie, białe cyfry, znaczki trybu, kreski baterii i guzik na dole.
-const panel = (brand, brandColor, modes, active, modeColor) => (ctx, { speed }) => {
+const panel = (brand, brandColor, modes, active, modeColor) => (ctx, { speed, dual }) => {
   label(ctx, brand, 96, 30, 30, brandColor);
   fill(ctx, [[8, 54], [184, 54], [184, 416], [152, 468], [40, 468], [8, 416]], '#030304');
-  digits(ctx, speed, 96, 142, 108, '#ffffff');
+  digits(ctx, speed, 96, 142, speed > 99 ? 76 : 108, '#ffffff'); // trzy cyfry (z VESC) muszą się zmieścić
   label(ctx, 'km/h', 96, 222, 24, '#ffffff');
   modes.forEach((name, i) => label(ctx, name, 42 + i * 54, 266, 26, name === active ? modeColor : '#3f444c'));
+  if (dual) label(ctx, 'DUAL', 96, 344, 24, modeColor); // dwa silniki włączone
   cells(ctx, 30, 304, 136, 16, 5, 5, () => '#ffffff');
   arc(ctx, 96, 410, 30, 0, 2, 5, '#4b5563');
   line(ctx, [[96, 394], [96, 412]], 5, '#9ca3af');
+};
+
+// Prosty kolorowy ekran dla marek bez swojego rysunku: nazwa, duża prędkość, łuk mocy, tryb i TRIP.
+const color = (brand, accent) => (ctx, { speed, trip, dual, power }) => {
+  label(ctx, brand, 256, 24, 26, '#e5e7eb');
+  fill(ctx, [[40, 46], [472, 46], [472, 270], [40, 270]], '#06080c');
+  arc(ctx, 256, 160, 98, -0.2, 1.2, 8, '#27303d');
+  arc(ctx, 256, 160, 98, -0.2, -0.2 + 1.4 * power, 12, accent);
+  digits(ctx, speed, 256, 152, 82, '#ffffff');
+  label(ctx, 'km/h', 256, 214, 20, '#cbd5e1');
+  label(ctx, dual ? 'DUAL' : 'SINGLE', 100, 84, 22, accent);
+  label(ctx, 'TRIP', 416, 84, 18, '#94a3b8');
+  digits(ctx, trip, 416, 112, 26, '#ffffff');
+  cells(ctx, 64, 244, 70, 12, 5, 5, () => '#22c55e');
 };
 
 const WIDE = { size: [0.25, 0.146], canvas: [512, 300] };
@@ -178,5 +193,17 @@ export const DISPLAYS = {
   nami: { ...TALL, outline: RECT, draw: nami },
   inmotion: { ...WIDE, outline: HEX, draw: inmotion },
   segway: { ...PILL, draw: panel('ninebot', '#f5c518', ['ECO', 'D', 'S'], 'S', '#22d3ee') },
+  segwaygt: { ...WIDE, outline: cut(0.06, 0.1), draw: color('SEGWAY', '#f97316') },
+  dualtron: { ...WIDE, outline: cut(0.08, 0.14), draw: color('DUALTRON', '#ef4444') },
+  kaabotft: { ...WIDE, outline: cut(0.06, 0.1), draw: color('KAABO', '#84cc16') },
+  teverun: { ...WIDE, outline: HEX, draw: color('TEVERUN', '#a3e635') },
+  apollo: { ...WIDE, outline: cut(0.1, 0.2), draw: color('APOLLO', '#fb923c') },
+  motus: { ...WIDE, outline: cut(0.08, 0.14), draw: color('MOTUS', '#f87171') },
+  varla: { ...WIDE, outline: cut(0.08, 0.14), draw: color('VARLA', '#ef4444') },
+  inmotionpanel: { ...PILL, draw: panel('inmotion', '#ff7a1a', ['E', 'D', 'S'], 'S', '#ff7a1a') },
+  apollopanel: { ...PILL, draw: panel('apollo', '#fb923c', ['E', 'D', 'S'], 'S', '#fb923c') },
+  motuspanel: { ...PILL, draw: panel('motus', '#4ade80', ['1', '2', '3'], '3', '#4ade80') },
+  niu: { ...PILL, draw: panel('NIU', '#f87171', ['E', 'D', 'S'], 'S', '#f87171') },
+  unagi: { ...PILL, draw: panel('unagi', '#e2e8f0', ['1', '2', '3'], '3', '#38bdf8') },
   xiaomi: { ...PILL, draw: panel('xiaomi', '#d1d5db', ['P', 'D', 'S'], 'S', '#f87171') },
 };

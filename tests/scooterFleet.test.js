@@ -21,7 +21,8 @@ test('są prawdziwe modele: Dualtron Thunder 3, trzy KuKiriny i inne marki', () 
   const names = Object.values(SCOOTERS).map((s) => s.name);
   for (const name of ['Joyor T10', 'Dualtron Thunder 3', 'KuKirin G2 Max', 'KuKirin G3 Pro', 'KuKirin G4 Max']) assert.ok(names.includes(name));
   assert.equal(new Set(names).size, names.length);
-  assert.ok(new Set(Object.values(SCOOTERS).map((s) => s.brand)).size >= 8);
+  assert.equal(names.length, 41);
+  assert.ok(new Set(Object.values(SCOOTERS).map((s) => s.brand)).size >= 14);
 });
 
 test('każda hulajnoga rozpędza się dokładnie do swojej prędkości', () => {
@@ -32,6 +33,9 @@ test('dwa silniki: M włącza Single do 50 km/h. Jeden silnik: M nic nie zmienia
   const thunder = switchMode(createScooter({ model: 'thunder3' }));
   assert.equal(thunder.mode, 'single');
   assert.equal(topSpeed(thunder), 50);
+  for (const [model, { top, dual, name }] of Object.entries(SCOOTERS)) {
+    if (dual) assert.ok(topSpeed(switchMode(createScooter({ model }))) < top, `${name}: Single ma być wolniejszy`);
+  }
   const xiaomi = createScooter({ model: 'xiaomi4pro' });
   assert.equal(xiaomi.mode, 'single');
   assert.equal(switchMode(xiaomi), xiaomi);
@@ -47,6 +51,7 @@ test('nowe hulajnogi stoją przed Orzepowicką 18: przy bloku, ale nie w ściani
       const c = closestOnSegment(s.x, s.z, ...a, ...block[(i + 1) % 4]);
       return Math.hypot(s.x - c.x, s.z - c.z);
     }));
+    assert.ok(row.every((other) => other === s || Math.hypot(s.x - other.x, s.z - other.z) > 2), 'jest miejsce, żeby podejść');
     assert.ok(toBlock > 1 && toBlock < 6, `${s.model}: ${toBlock}`);
     assert.ok(!map.buildings.some((b) => insidePolygon(s.x, s.z, toPoints(b.p))));
     const still = slide(s, 0, 0, walls, SCOOTER.radius);
@@ -92,7 +97,7 @@ test('każda marka ma swój licznik, a on pokazuje prędkość i tryb', () => {
     if (SCOOTERS[Object.keys(SCOOTERS).find((k) => SCOOTERS[k].name === name)].dual) assert.notEqual(look({}), look({ dual: false }), `${name}: tryb`);
   }
   assert.equal(SCOOTERS.thunder3.display, 'ey4');
-  assert.equal(new Set(Object.values(SCOOTERS).map((s) => s.display)).size, 9);
+  assert.equal(new Set(Object.values(SCOOTERS).map((s) => s.display)).size, Object.keys(DISPLAYS).length, 'żaden licznik nie leży nieużywany');
 });
 
 test('cyfry z kresek: każda wygląda inaczej', () => {

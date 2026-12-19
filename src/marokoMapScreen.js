@@ -105,7 +105,7 @@ export function createDistrictMap({ input, map, getPlayer, getFleet }) {
       ctx.fill();
       if (named.some((p) => Math.abs(p.x - at.x) < 170 && Math.abs(p.y - at.y) < 15)) continue;
       named.push(at);
-      const row = v.scale < 7 && Math.hypot(x - PARKING.x, z - PARKING.z) < 12;
+      const row = v.scale < 7 && Math.hypot(x - PARKING.x, z - PARKING.z) < 25;
       write(ctx, row ? 'HULAJNOGI' : SCOOTERS[model].name, at.x, at.y + 16, 0, '#2563eb');
     }
     const player = getPlayer();

@@ -1,6 +1,7 @@
 // Odtwarzanie dźwięków w przeglądarce (Web Audio). Przeglądarka pozwala grać dopiero po kliknięciu,
 // więc dźwięk "budzi się" przy pierwszym kliknięciu albo klawiszu. Bez plików gra działa po cichu.
 import { SOUND_FILES } from './sounds.js';
+import { createScooterVoice } from './scooterVoice.js';
 
 const FADE = 0.3; // sekundy: łagodne ściszanie i podgłaśnianie
 
@@ -8,7 +9,7 @@ export function createAudio(folder = 'assets/sounds') {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   const ctx = Context ? new Context() : null;
   const buffers = {};
-  if (!ctx) return { load: async () => {}, play() {}, loop: () => ({ setVolume() {}, setRate() {} }), siren: () => ({ setVolume() {} }), setMuted() {} };
+  if (!ctx) return { load: async () => {}, play() {}, loop: () => ({ setVolume() {}, setRate() {} }), siren: () => ({ setVolume() {} }), scooter: () => ({ set() {} }), setMuted() {} };
 
   const master = ctx.createGain();
   master.connect(ctx.destination);
@@ -79,6 +80,9 @@ export function createAudio(folder = 'assets/sounds') {
       wave.start();
       return { setVolume: (volume) => gain.gain.setTargetAtTime(volume, ctx.currentTime, FADE) };
     },
+
+    // Silnik, opony i hamulce hulajnogi. Zwraca { set(dźwięk) }.
+    scooter: () => createScooterVoice(ctx, master),
 
     // Pauza: wszystko cichnie.
     setMuted(muted) {

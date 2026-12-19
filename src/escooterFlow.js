@@ -9,13 +9,18 @@ import { createLife, pushAlong, stepLife } from './marokoLife.js';
 import { addPatrols } from './marokoPolice.js';
 import { createPoliceFlow } from './marokoPoliceFlow.js';
 import { createLifeModel } from './marokoLifeModel.js';
-import { SCOOTER, stepScooter, stepOff, scooterEye, speedFeel, switchMode } from './scooter.js';
+import { createSwitches, switchLife } from './marokoSwitches.js';
+import { SCOOTER, topSpeed, stepScooter, stepOff, scooterEye, speedFeel, switchMode } from './scooter.js';
 import { lying, noTrick, rideKeys, stepTricks, wobbleAngle } from './scooterTricks.js';
 import { crashed, hitCar, hitWall, whiteness } from './scooterCrash.js';
 import { createTrickHud } from './trickHud.js';
 import { createFleet, reachable } from './scooterFleet.js';
 import { SCOOTERS } from './scooterTypes.js';
+import { scooterSound } from './scooterSounds.js';
 import { createScooterModel } from './scooterModel.js';
+import { createStudio } from './studioFlow.js';
+import { START, trackWalls } from './track.js';
+import { buildTrack } from './trackModel.js';
 
 export function createEscooterLife({ renderer, input, audio }) {
   let map = null;
@@ -44,16 +49,40 @@ export function createEscooterLife({ renderer, input, audio }) {
       camera.rotation.order = 'YXZ';
       fitToWindow(renderer, camera);
       const followSun = buildMaroko(scene, map);
-      const walls = createWalls(map);
+      const cityWalls = createWalls(map);
+      let walls = cityWalls; // na torze: bariery toru
+      let track = null; // bariery toru
+      let home = null; // na torze: gdzie wrócimy do miasta
       let player = { ...createPlayer(SPAWN), onGround: true };
       const fleet = createFleet(); // wszystkie hulajnogi na mapie
       let current = 0; // numer tej, na której jedziemy (albo ostatnio jechaliśmy)
       let scooter = fleet[current];
       let riding = false;
       const scooterModels = fleet.map(({ model }) => createScooterModel(scene, SCOOTERS[model]));
+      const studio = createStudio({ // przerabianie hulajnóg w bloku Orzepowicka 18
+        scene, input, models: fleet.map(({ model }) => model),
+        onChange: (model, setup) => {
+          const i = fleet.findIndex((s) => s.model === model);
+          scooterModels[i].setUp(setup);
+          fleet[i] = { ...fleet[i], vesc: setup.vesc };
+          if (i === current) scooter = fleet[i];
+        },
+        onExit: ({ x, z, yaw }) => {
+          player = { ...createPlayer({ x, y: 0, z }), onGround: true };
+          input.yaw = yaw;
+          input.pitch = 0;
+        },
+      });
       let life = addPatrols(createLife(map, player), player); // auta, przechodnie i radiowozy
-      const police = createPoliceFlow(scene, { walls, audio });
-      const lifeModel = createLifeModel(scene, life);
+      const police = createPoliceFlow(scene, { walls: cityWalls, audio });
+      const lifeModel = createLifeModel(scene);
+      const switches = createSwitches((id, on) => { // przyciski na górze: policja, przechodnie, auta
+        if (id === 'police') police.clear();
+        life = switchLife(life, id, on, home?.player ?? player);
+        if (!home) lifeModel.update(life, player, 0); // od razu widać, też w pauzie
+      });
+      const voice = audio.scooter(); // silnik i hamulce hulajnogi, na której jedziemy
+      let offTime = Infinity; // ile sekund temu puściliśmy gaz (Dualtron wtedy strzela)
       const hint = document.getElementById('hint');
       const trickHud = createTrickHud();
       const flash = document.getElementById('flash');
@@ -84,10 +113,44 @@ export function createEscooterLife({ renderer, input, audio }) {
         }
       }
 
+      // Shift + J: na tor (zawsze na hulajnodze) i z powrotem dokładnie tam, gdzie byliśmy.
+      function toggleTrack() {
+        const stopped = (s) => ({ ...s, ...noTrick(), best: s.best, speed: 0, steer: 0, lean: 0 });
+        if (home) {
+          const { x, z, heading } = home.scooter;
+          scooter = { ...stopped(scooter), x, z, heading };
+          ({ player, riding } = home);
+          input.yaw = home.yaw;
+          walls = cityWalls;
+          home = null;
+          lifeModel.update(life, player, 0);
+        } else {
+          if (!riding && reachable(player, fleet) >= 0) current = reachable(player, fleet); // pieszo: najbliższa hulajnoga albo ostatnia
+          scooter = fleet[current];
+          home = { player, scooter, riding, yaw: input.yaw };
+          if (police.units.length) { // koniec pościgu, radiowozy wracają do patrolu
+            police.clear();
+            life = switchLife(life, 'police', true, player);
+          }
+          lifeModel.update({ ...life, cars: [], walkers: [] }, player, 0); // na torze nikogo nie ma
+          if (!track) { // budujemy dopiero przy pierwszym wejściu
+            buildTrack(scene);
+            track = trackWalls();
+          }
+          walls = track;
+          riding = true;
+          scooter = { ...stopped(scooter), ...START };
+          player = { ...createPlayer({ x: START.x, y: 0, z: START.z }), onGround: true };
+          input.yaw = START.heading;
+        }
+        input.pitch = 0;
+      }
+
       function play(dt) {
         if (input.usePressed && scooter.trick !== 'fall') toggleScooter();
         if (!riding) {
           player = stepWalker(player, input, dt, walls);
+          studio.tryEnter(player);
           return;
         }
         if (input.mapPressed) { // na hulajnodze M zmienia Single/Dual, a mapa jest pod N
@@ -122,6 +185,11 @@ export function createEscooterLife({ renderer, input, audio }) {
         lifeModel.update(life, player, dt);
       }
 
+      const street = document.getElementById('street');
+      const showStreet = (text) => {
+        street.textContent = text;
+        street.classList.remove('hidden');
+      };
       const districtMap = createDistrictMap({ input, map, getPlayer: () => player, getFleet: () => fleet }); // M: mapa z nazwami ulic
       input.yaw = SPAWN.yaw;
       input.pitch = 0;
@@ -129,21 +197,31 @@ export function createEscooterLife({ renderer, input, audio }) {
       const clock = new THREE.Clock();
       renderer.setAnimationLoop(() => { // zastępuje pętlę zwykłej gry
         const dt = Math.min(clock.getDelta(), 0.05);
-        if (input.locked) {
+        if (input.locked && !studio.active) {
+          switches.press(input.slotPressed);
+          if (input.trackPressed && !police.holding) toggleTrack();
           const from = player; // gdzie byliśmy przed tą klatką
           if (!police.holding) play(dt); // w czasie mandatu stoimy
-          liveStreet(dt, from);
+          if (home) input.mapPressed = false; // mapa miasta na torze nic by nie pokazała
+          else liveStreet(dt, from);
         }
         fleet[current] = scooter;
+        audio.setMuted(!input.locked); // w pauzie i na mapie cisza
+        const pressed = rideKeys(scooter, input.keys);
+        if (!riding) offTime = Infinity;
+        else offTime = pressed.forward ? 0 : offTime + dt;
+        const gas = pressed.forward || (pressed.back && scooter.vesc && scooter.speed < 0); // VESC jedzie też tyłem
+        voice.set(riding ? scooterSound(scooter.model, { speed: scooter.speed, gas, brake: pressed.back, offTime }) : null);
         sinceCrash += dt;
         flash.style.opacity = whiteness(sinceCrash);
         districtMap.update(dt);
+        if (home) showStreet('🏁 TOR · Shift + J = wyjście');
         input.clearPresses();
         scooterModels.forEach((model, i) => model.update(fleet[i], riding && i === current, clock.elapsedTime, player));
         trickHud.update(scooter, riding);
         police.draw(player, input.locked);
         const near = riding ? -1 : reachable(player, fleet);
-        if (near >= 0) hint.textContent = `F  wsiądź: ${SCOOTERS[fleet[near].model].name} (do ${SCOOTERS[fleet[near].model].top} km/h)`;
+        if (near >= 0) hint.textContent = `F  wsiądź: ${SCOOTERS[fleet[near].model].name} (do ${topSpeed(fleet[near])} km/h)`;
         hint.classList.toggle('hidden', near < 0);
         const eye = riding ? scooterEye(scooter) : { x: player.x, y: player.y + SETTINGS.eyeHeight, z: player.z };
         const feel = speedFeel(riding ? scooter.speed : 0, clock.elapsedTime, scooter.mode);
@@ -154,7 +232,8 @@ export function createEscooterLife({ renderer, input, audio }) {
         const nod = scooter.tilt * (scooter.tilt > 0 ? 0.35 : 0.95); // w stoppie patrzymy w dół, na kierownicę
         camera.rotation.set(input.pitch + (riding ? nod : 0), input.yaw, riding ? roll : 0);
         followSun(player);
-        renderer.render(scene, camera);
+        const view = studio.frame(dt, { scene, camera }); // w studiu rysujemy studio zamiast ulicy
+        renderer.render(view.scene, view.camera);
       });
     },
   };

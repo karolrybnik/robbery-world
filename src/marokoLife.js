@@ -42,17 +42,29 @@ function newWalker(network, center, range, walkers, rng) {
   return place && { ...place, pace: 1.1 + rng() * 0.6, shift: 0, moving: true, step: 0 };
 }
 
-export function createLife(map, center, rng = Math.random) {
-  const life = { roads: carNetwork(map), paths: walkNetwork(map), cars: [], walkers: [], rng };
+// Dokłada do ruchu komplet zwykłych aut w pobliżu center.
+export function fillCars(life, center) {
+  const cars = [...life.cars];
   for (let i = 0; i < CARS.count; i++) {
-    const car = newCar(life.roads, center, [CARS.near, CARS.spawn[1]], life.cars, rng);
-    if (car) life.cars.push({ ...car, id: i });
+    const car = newCar(life.roads, center, [CARS.near, CARS.spawn[1]], cars, life.rng);
+    if (car) cars.push({ ...car, id: i });
   }
+  return { ...life, cars };
+}
+
+// Dokłada komplet przechodniów w pobliżu center.
+export function fillWalkers(life, center) {
+  const walkers = [...life.walkers];
   for (let i = 0; i < WALKERS.count; i++) {
-    const walker = newWalker(life.paths, center, [WALKERS.near, WALKERS.spawn[1]], life.walkers, rng);
-    if (walker) life.walkers.push({ ...walker, id: i });
+    const walker = newWalker(life.paths, center, [WALKERS.near, WALKERS.spawn[1]], walkers, life.rng);
+    if (walker) walkers.push({ ...walker, id: i });
   }
-  return life;
+  return { ...life, walkers };
+}
+
+export function createLife(map, center, rng = Math.random) {
+  const empty = { roads: carNetwork(map), paths: walkNetwork(map), cars: [], walkers: [], rng };
+  return fillWalkers(fillCars(empty, center), center);
 }
 
 // Dwa punkty auta: przód i tył. Dzięki nim inne auta widzą je całe.

@@ -10,3 +10,8 @@ concrete.jpg    - concrete_floor_02
 
 Mapa Escooter Life: obrazki zrobione w Higgsfield (GPT Image 2.6), grudzień 2026:
 trawnik, asfalt, kostka, dachowka, mur, niebo, drzewo, blok_balkon, blok_okna, dom, sklep, garaz
+
+rynek.jpg - kamienice z Rynku w Rybniku. Przerobione zdjęcie (wycięte, wyprostowane, zasłonięta latarnia):
+Zdjęcie Rynku z 29 stycznia 2023: https://www.mapillary.com/app/?pKey=1119735648662753
+autor: kietlak https://www.mapillary.com/app/user/kietlak
+licencja: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ (rynek.jpg jest na tej samej licencji)

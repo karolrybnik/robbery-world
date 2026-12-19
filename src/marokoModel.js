@@ -13,7 +13,7 @@ import { buildBuildings } from './marokoBuildings.js';
 const HAZE = 0xafd4f6; // kolor nieba przy ziemi: w nim znikają dalekie budynki
 
 // Pas ulicy o podanej szerokości, z okrągłymi łączeniami na zakrętach.
-function addStrip(batch, points, width, y, tile) {
+export function addStrip(batch, points, width, y, tile) {
   const r = width / 2;
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]];
@@ -32,7 +32,7 @@ function addStrip(batch, points, width, y, tile) {
 }
 
 // Przerywana linia na środku głównej ulicy: 3 m kreski, 3 m przerwy.
-function addDashes(batch, points, y) {
+export function addDashes(batch, points, y) {
   let walked = 0;
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]];
@@ -79,8 +79,9 @@ function treeGeometry() {
   return geometry;
 }
 
-function buildTrees(scene, map) {
-  const spots = toPoints(map.trees);
+// list = [x, z, x, z, ...]
+export function addTrees(scene, list) {
+  const spots = toPoints(list);
   const leaves = bothSidesLit(texturedMaterial('drzewo', 1, 1, 0xffffff, { alphaTest: 0.4 }));
   const trees = new THREE.InstancedMesh(treeGeometry(), leaves, spots.length);
   const tree = new THREE.Object3D();
@@ -136,7 +137,7 @@ export function buildMaroko(scene, map) {
   buildSky(scene);
   buildGround(scene, map);
   buildBuildings(scene, map);
-  buildTrees(scene, map);
+  addTrees(scene, map.trees);
   buildWall(scene, map);
   return sunFollower(sun);
 }

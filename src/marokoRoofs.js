@@ -9,15 +9,15 @@ const range = (ring, axis) => {
 };
 
 // Kalenica (szczyt) biegnie środkiem, wzdłuż dłuższego boku domu. dir = wzdłuż niej, side = w poprzek.
-// Zwraca null, gdy dom ma zbyt dziwny kształt (wtedy dach zostaje płaski).
-export function gableRoof(ring, area) {
+// front = [x, z]: gdy podany, dach opada w tę stronę. Zwraca null, gdy dom ma zbyt dziwny kształt (wtedy dach zostaje płaski).
+export function gableRoof(ring, area, front = null) {
   const [a, b] = edgesOf(ring).reduce((best, edge) => (lengthOf(edge) > lengthOf(best) ? edge : best));
   const l = lengthOf([a, b]);
   let dir = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   let side = [-dir[1], dir[0]];
   const size = (axis) => range(ring, axis)[1] - range(ring, axis)[0];
   if (area < size(dir) * size(side) * 0.6) return null;
-  if (size(side) > size(dir)) [dir, side] = [side, dir];
+  if (front ? Math.abs(dot(dir, front)) > Math.abs(dot(side, front)) : size(side) > size(dir)) [dir, side] = [side, dir];
   const [from, to] = range(ring, side);
   const half = (to - from) / 2;
   const rise = Math.min(3.5, half * 0.76);

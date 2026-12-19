@@ -17,8 +17,8 @@ test('mapa zna najważniejsze ulice dzielnicy', () => {
   }
 });
 
-test('na starcie stoimy przy Budowlanych, a daleko od ulic nie ma nazwy', () => {
-  assert.equal(nearestStreet(SPAWN.x, SPAWN.z, map.roads), 'Budowlanych');
+test('na starcie stoimy przy Orzepowickiej, a daleko od ulic nie ma nazwy', () => {
+  assert.equal(nearestStreet(SPAWN.x, SPAWN.z, map.roads), 'Orzepowicka');
   assert.equal(nearestStreet(9999, 9999, map.roads), null);
   assert.equal(streetLabel('Budowlanych'), 'ul. Budowlanych');
   assert.equal(streetLabel('Rondo Mazamet'), 'Rondo Mazamet');
