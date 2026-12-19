@@ -13,7 +13,13 @@ const KEY_MAP = {
   KeyE: 'rob', // trzymane E: napad
   KeyG: 'surrender', // trzymane G: poddaj się policji
   KeyK: 'steal', // trzymane K: ukradnij auto
+  ControlLeft: 'wheelie', // hulajnoga: jazda na tylnym kole
+  ControlRight: 'wheelie',
+  F1: 'oneHand', // trzymane w czasie wheelie: jedna ręka
+  F2: 'leg', // trzymane w czasie wheelie: noga za ramę
 };
+
+const BROWSER_KEYS = ['F3', 'F4', 'F6', 'F7', 'F10'];
 
 function releaseAllKeys(keys) {
   for (const name of Object.keys(keys)) keys[name] = false;
@@ -21,15 +27,18 @@ function releaseAllKeys(keys) {
 
 export function createInput(canvas, overlay) {
   const state = {
-    keys: { forward: false, back: false, left: false, right: false, jump: false, run: false, rob: false, surrender: false, steal: false },
+    keys: { forward: false, back: false, left: false, right: false, jump: false, run: false, rob: false, surrender: false, steal: false, wheelie: false, oneHand: false, leg: false },
     yaw: 0,
     pitch: 0,
     locked: false, // true = myszka "złapana" przez grę, gramy
     usePressed: false, // F wciśnięte (jednorazowo); gra to "zjada" w następnej klatce
     attackPressed: false, // lewy przycisk myszy (jednorazowo), tak samo jak F
     attackHeld: false, // lewy przycisk wciąż trzymany (broń automatyczna strzela seriami)
+    rightHeld: false, // prawy przycisk trzymany (wheelie: przód wyżej)
+    wheeliePressed: false, // Ctrl: poderwij koło hulajnogi (jednorazowo)
     shopPressed: false, // B: otwórz sklep z bronią (jednorazowo)
     mapPressed: false, // M: otwórz mapę (jednorazowo)
+    rideMapPressed: false, // N: mapa w czasie jazdy hulajnogą (jednorazowo)
     talkPressed: false, // O: pogadaj z Lucią (jednorazowo)
     consolePressed: false, // ~: okienko komend w sandboxie (jednorazowo)
     keepOverlayHidden: false, // true, gdy myszkę zwolnił sklep (wtedy nie pokazujemy ekranu pauzy)
@@ -54,11 +63,15 @@ export function createInput(canvas, overlay) {
 
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Tab') e.preventDefault(); // Tab nie przeskakuje po stronie
+    // Skróty przeglądarki (Ctrl + litera, F3 = szukanie) zabierają myszkę i pauzują grę. F5, F11 i F12 działają dalej.
+    if (state.locked && (e.ctrlKey || BROWSER_KEYS.includes(e.code)) && e.code !== 'F5') e.preventDefault();
     if (state.locked && !e.repeat) {
+      if (KEY_MAP[e.code] === 'wheelie') state.wheeliePressed = true;
       if (e.code === 'KeyF') state.usePressed = true;
       if (e.code === 'Tab') state.inventoryPressed = true;
       if (e.code === 'KeyB') state.shopPressed = true;
       if (e.code === 'KeyM') state.mapPressed = true;
+      if (e.code === 'KeyN') state.rideMapPressed = true;
       if (e.code === 'KeyO') state.talkPressed = true;
       if (e.code === 'ArrowUp') state.phonePressed = true; // telefon
       if (e.code === 'Backquote') state.consolePressed = true;
@@ -89,6 +102,7 @@ export function createInput(canvas, overlay) {
     if (!state.locked) {
       releaseAllKeys(state.keys); // pauza: postać się zatrzymuje
       state.attackHeld = false;
+      state.rightHeld = false;
     }
   });
 
@@ -97,10 +111,16 @@ export function createInput(canvas, overlay) {
       state.attackPressed = true;
       state.attackHeld = true;
     }
+    if (state.locked && e.button === 2) state.rightHeld = true;
   });
 
   document.addEventListener('mouseup', (e) => {
     if (e.button === 0) state.attackHeld = false;
+    if (e.button === 2) state.rightHeld = false;
+  });
+
+  document.addEventListener('contextmenu', (e) => {
+    if (state.locked) e.preventDefault(); // prawy klik w grze nie otwiera menu
   });
 
   document.addEventListener('wheel', (e) => {
@@ -117,12 +137,14 @@ export function createInput(canvas, overlay) {
   // Na końcu klatki: jednorazowe naciśnięcia zostały już obsłużone.
   state.clearPresses = () => {
     state.usePressed = false;
+    state.wheeliePressed = false;
     state.attackPressed = false;
     state.inventoryPressed = false;
     state.slotPressed = -1;
     state.wheel = 0;
     state.shopPressed = false;
     state.mapPressed = false;
+    state.rideMapPressed = false;
     state.talkPressed = false;
     state.phonePressed = false;
     state.consolePressed = false;

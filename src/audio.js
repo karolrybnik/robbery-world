@@ -8,7 +8,7 @@ export function createAudio(folder = 'assets/sounds') {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   const ctx = Context ? new Context() : null;
   const buffers = {};
-  if (!ctx) return { load: async () => {}, play() {}, loop: () => ({ setVolume() {}, setRate() {} }), setMuted() {} };
+  if (!ctx) return { load: async () => {}, play() {}, loop: () => ({ setVolume() {}, setRate() {} }), siren: () => ({ setVolume() {} }), setMuted() {} };
 
   const master = ctx.createGain();
   master.connect(ctx.destination);
@@ -63,6 +63,21 @@ export function createAudio(folder = 'assets/sounds') {
           sound?.node.playbackRate.setTargetAtTime(rate, ctx.currentTime, FADE / 3);
         },
       };
+    },
+
+    // Syrena policyjna bez pliku: ton, który w kółko idzie w górę i w dół. Zaczyna cicho.
+    siren() {
+      const [tone, wave, depth, gain] = [ctx.createOscillator(), ctx.createOscillator(), ctx.createGain(), ctx.createGain()];
+      tone.type = 'triangle';
+      tone.frequency.value = 850;
+      wave.frequency.value = 0.4; // tyle razy na sekundę idzie w górę i w dół
+      depth.gain.value = 300;
+      gain.gain.value = 0;
+      wave.connect(depth).connect(tone.frequency);
+      tone.connect(gain).connect(master);
+      tone.start();
+      wave.start();
+      return { setVolume: (volume) => gain.gain.setTargetAtTime(volume, ctx.currentTime, FADE) };
     },
 
     // Pauza: wszystko cichnie.

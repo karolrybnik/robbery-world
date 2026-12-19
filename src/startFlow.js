@@ -1,5 +1,6 @@
 // Menu startowe (Graj, Ustawienia) i budzenie się w łóżku.
 import { wakeUpPose } from './wakeUp.js';
+import { ESCOOTER_SLIDES } from './loading.js';
 
 // loading = ekran wczytywania (po wyborze trybu; gra startuje, gdy wszystko gotowe). onPlay(mode) = start gry.
 export function createStartFlow({ input, onPlay, loading }) {
@@ -32,9 +33,9 @@ export function createStartFlow({ input, onPlay, loading }) {
     button.addEventListener('click', () => {
       menu.classList.add('hidden');
       loading.show(() => {
-        onPlay(button.dataset.mode); // 'story' albo 'sandbox'
+        onPlay(button.dataset.mode); // 'story', 'sandbox' albo 'escooter'
         input.lock();
-      });
+      }, button.dataset.mode === 'escooter' ? ESCOOTER_SLIDES : undefined);
     });
   }
 

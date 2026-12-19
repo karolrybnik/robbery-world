@@ -276,6 +276,56 @@ body {
   color: #ffd166;
 }
 
+/* Tryb Escooter Life: bez walki, więc znikają paski, broń i pomoc do zwykłej gry */
+body.escooter :is(#health, #weapon, #inventory, #loot, #heist, .city-help),
+body.escooter .map-tab,
+body:not(.escooter) :is(.escooter-help, .map-help) {
+  display: none;
+}
+
+/* Biały ekran po zderzeniu hulajnogi */
+body.escooter #flash {
+  background: #fff;
+}
+
+body.escooter #wanted {
+  font-size: 24px;
+  letter-spacing: 0;
+}
+
+.escooter-help a {
+  color: #ffd166;
+}
+
+.map-help {
+  align-self: center;
+}
+
+body.escooter .map-page canvas {
+  cursor: grab;
+}
+
+/* Nazwa ulicy, przy której stoimy */
+#street {
+  position: fixed;
+  left: 50%;
+  top: 20px;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: #1d4e9e;
+  color: #fff;
+  font-size: 20px;
+  font-weight: bold;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#street.hidden {
+  display: none;
+}
+
 /* Sklep z bronią */
 #shop {
   position: fixed;
@@ -1150,4 +1200,63 @@ body {
   color: #94a3b8;
   font-size: 12px;
   text-align: center;
+}
+
+/* Tricki na hulajnodze: napis i pasek równowagi (czerwony = za nisko albo za wysoko, zielony = dobrze) */
+#trick {
+  position: fixed;
+  left: 50%;
+  top: 80px;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 6px #000;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#trick.hidden,
+#trick .hidden {
+  display: none;
+}
+
+#trick p {
+  margin: 4px 0 0;
+}
+
+.trick-title {
+  font-size: 30px;
+  color: #ffd166;
+}
+
+.trick-warning {
+  min-height: 28px;
+  font-size: 22px;
+  font-weight: bold;
+  color: #ff6b6b;
+}
+
+.trick-best {
+  font-size: 15px;
+}
+
+.trick-bar {
+  position: relative;
+  width: 320px;
+  height: 14px;
+  margin: 8px auto 0;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #dc2626 var(--low), #16a34a var(--low) var(--high), #dc2626 var(--high));
+}
+
+.trick-bar i {
+  position: absolute;
+  top: -6px;
+  width: 6px;
+  height: 26px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 4px #000;
 }

@@ -7,3 +7,6 @@ roof.jpg        - grey_roof_01
 floor.jpg       - floor_tiles_06
 villa_floor.jpg - wood_floor
 concrete.jpg    - concrete_floor_02
+
+Mapa Escooter Life: obrazki zrobione w Higgsfield (GPT Image 2.6), grudzień 2026:
+trawnik, asfalt, kostka, dachowka, mur, niebo, drzewo, blok_balkon, blok_okna, dom, sklep, garaz

@@ -13,6 +13,7 @@ export function createLoadingScreen(total) {
   let shownAt = 0;
   let slide = -1;
   let onStart = null;
+  let slides = LOADING_SLIDES;
 
   // Zdjęcia wczytujemy od razu, żeby się nie doczytywały w trakcie pokazu.
   for (const s of LOADING_SLIDES) new Image().src = `assets/loading/${s.image}.jpg`;
@@ -20,11 +21,11 @@ export function createLoadingScreen(total) {
   function draw() {
     if (!onStart) return;
     const seconds = (performance.now() - shownAt) / 1000;
-    const next = slideAt(seconds);
+    const next = slideAt(seconds, slides.length);
     if (next !== slide) {
       slide = next;
-      image.style.backgroundImage = `url(assets/loading/${LOADING_SLIDES[slide].image}.jpg)`;
-      caption.textContent = LOADING_SLIDES[slide].text;
+      image.style.backgroundImage = slides[slide].image ? `url(assets/loading/${slides[slide].image}.jpg)` : 'none';
+      caption.textContent = slides[slide].text;
       image.style.animation = 'none'; // przybliżanie zaczyna się od nowa z każdym zdjęciem
       void image.offsetWidth;
       image.style.animation = '';
@@ -49,8 +50,10 @@ export function createLoadingScreen(total) {
     fileLoaded() { done++; }, // jeden plik (tekstura albo postać) wczytany
     finish() { finished = true; }, // świat zbudowany, można grać
     // Pokazuje ekran; start() zostanie wywołane po kliknięciu, gdy wszystko będzie gotowe.
-    show(start) {
+    // newSlides = co pokazywać w czasie czekania (domyślnie zdjęcia z miasta).
+    show(start, newSlides = LOADING_SLIDES) {
       onStart = start;
+      slides = newSlides;
       shownAt = performance.now();
       slide = -1;
       screen.classList.remove('hidden');

@@ -1,0 +1,107 @@
+// Wygląd budynków na mapie Maroko-Nowiny: ściany w kolorze prawdziwego bloku, dachy i szyldy.
+import * as THREE from 'three';
+import { makeSignTexture } from './builders.js';
+import { texturedMaterial } from './textures.js';
+import { TILE } from './surfaces.js';
+import { signedArea, toPoints } from './marokoMap.js';
+import { bothSidesLit, createBatch, flatShape, trianglesOf, wallPiece } from './batch.js';
+import { edgesOf, facadePieces, frontEdge, lengthOf } from './marokoFacades.js';
+import { gableRoof, splitAtRidge, wallsUnderRoof, widen } from './marokoRoofs.js';
+
+// Gdy nie wiemy, jaki kolor ma budynek naprawdę, dostaje jeden z tych.
+const BLOCK_COLORS = ['#e8dcc0', '#d9c3ae', '#cdd6c8', '#e6d2a4', '#cfd3d8'];
+const HOUSE_COLORS = ['#f0ebdf', '#ecd9a8', '#e0cdb0', '#e9e2d2', '#d8d3c8', '#efd98f', '#dcbfa6', '#cfd8c6'];
+const ROOF_TINTS = ['#ffffff', '#e0b8a8', '#b98f84', '#8d7068', '#f2d3c2']; // dachówki jaśniejsze i ciemniejsze
+const SIGN_COLORS = ['#1d3557', '#ffffff'];
+const EAVES = 0.45; // o tyle metrów dach wystaje za ścianę
+
+// Na obrazkach ścian tynk jest jaskrawozielony. Karta graficzna zamienia tę zieleń na kolor budynku,
+// a okna, drzwi i balkony zostawia takie, jakie są.
+function paintedMaterial(name) {
+  const material = texturedMaterial(name, 1, 1);
+  if (!material.map) return material;
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+      float paint = max(0.0, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+      diffuseColor.g -= paint;
+      diffuseColor.rgb += paint * vColor;`);
+  };
+  return material;
+}
+
+// Szyld na ścianie od strony wejścia.
+function addSign(scene, building, ring) {
+  const { h, sign: text } = building;
+  const edge = frontEdge(building, ring);
+  const [a, b] = edge;
+  const length = lengthOf(edge);
+  const width = Math.min(8, length - 0.5);
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, width / 4),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(text, ...SIGN_COLORS) }),
+  );
+  const normal = { x: (b[1] - a[1]) / length, z: -(b[0] - a[0]) / length };
+  sign.position.set((a[0] + b[0]) / 2 + normal.x * 0.1, Math.min(h - 1.1, 4.9), (a[1] + b[1]) / 2 + normal.z * 0.1);
+  sign.rotation.y = Math.atan2(normal.x, normal.z);
+  scene.add(sign);
+}
+
+// Dwie połacie dachówek, a pod nimi ściana dociągnięta aż do dachu.
+function addGable(tiles, walls, roof, ring, h, wallColor, tint) {
+  const { dir, side, half, rise } = roof;
+  const steep = Math.hypot(rise, half);
+  for (const triangle of trianglesOf(widen(ring, EAVES))) {
+    for (const { way, points } of splitAtRidge(roof, triangle)) {
+      const normal = [(side[0] * way * rise) / steep, half / steep, (side[1] * way * rise) / steep];
+      for (let k = 2; k < points.length; k++) {
+        for (const p of [points[0], points[k - 1], points[k]]) {
+          const up = ((half - Math.abs(roof.across(p))) * steep) / half; // ile metrów dachówek od ściany w górę
+          tiles.point(p[0], h + roof.heightAt(p), p[1], normal, roof.along(p) / TILE.dachowka, up / TILE.dachowka, tint);
+        }
+      }
+    }
+  }
+  for (const { a, b, tops } of wallsUnderRoof(roof, ring)) {
+    const length = lengthOf([a, b]);
+    const normal = [(b[1] - a[1]) / length, 0, -(b[0] - a[0]) / length];
+    const corners = [[a, h], [b, h], [b, h + tops[1]], [a, h + tops[0]]];
+    for (const k of [0, 2, 1, 0, 3, 2]) walls.point(corners[k][0][0], corners[k][1], corners[k][0][1], normal, 0.5, 0.5, wallColor);
+  }
+}
+
+// Wieża kościoła albo ratusza: cztery ściany i spiczasty daszek.
+function addTower(batch, { at: [x, z], size, h, spire, roof }, wallColor) {
+  const r = size / 2;
+  for (const edge of edgesOf([[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]])) {
+    const [a, b] = edge;
+    wallPiece(batch, { a, b, y: [0, h], u: [0.5, 0.5], v: [0.5, 0.5] }, wallColor);
+    const normal = [(b[1] - a[1]) / size, 0.2, -(b[0] - a[0]) / size];
+    for (const [px, py, pz] of [[b[0], h, b[1]], [a[0], h, a[1]], [x, h + spire, z]]) batch.point(px, py, pz, normal, 0.5, 0.5, roof);
+  }
+}
+
+export function buildBuildings(scene, map) {
+  const facades = {}; // osobny model na każdy obrazek ściany
+  const batchFor = (name) => (facades[name] ??= createBatch());
+  const gables = createBatch();
+  const tiles = createBatch();
+  const flatRoofs = createBatch(); // czarna papa
+  const greenRoofs = createBatch(); // dach z roślinami (żłobek)
+  map.buildings.forEach((b, i) => {
+    const ring = toPoints(b.p);
+    const palette = b.k === 'house' ? HOUSE_COLORS : BLOCK_COLORS;
+    const color = b.c ?? palette[(i * 7) % palette.length];
+    for (const part of facadePieces(b, ring)) wallPiece(batchFor(part.name), part, part.color ?? (part.accent ? b.a : color));
+    const roof = b.k === 'house' && gableRoof(ring, signedArea(ring));
+    if (roof) addGable(tiles, gables, roof, ring, b.h, color, ROOF_TINTS[(i * 3) % ROOF_TINTS.length]);
+    else if (b.k === 'stripes') flatShape(greenRoofs, ring, b.h, TILE.trawnik);
+    else flatShape(flatRoofs, ring, b.h, TILE.asfalt);
+    for (const tower of b.t ?? []) addTower(gables, tower, color);
+    if (b.sign) addSign(scene, b, ring);
+  });
+  for (const [name, batch] of Object.entries(facades)) batch.addTo(scene, paintedMaterial(name), { shadow: true });
+  gables.addTo(scene, bothSidesLit(paintedMaterial('blok_okna')), { shadow: true });
+  tiles.addTo(scene, bothSidesLit(texturedMaterial('dachowka', 1, 1)), { shadow: true });
+  greenRoofs.addTo(scene, texturedMaterial('trawnik', 1, 1, 0xd8c79a), { shadow: true });
+  flatRoofs.addTo(scene, texturedMaterial('asfalt', 1, 1), { shadow: true });
+}

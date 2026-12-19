@@ -13,7 +13,7 @@ const SUN_OFFSET = { x: 40, y: 60, z: 25 }; // skąd świeci słońce (względem
 // Dzień i noc (komendy "noc" i "dzien" w sandboxie): kolor nieba i siła światła.
 const SKY = { day: { color: 0x87ceeb, sky: 1.2, sun: 2 }, night: { color: 0x0b1026, sky: 0.25, sun: 0.15 } };
 
-function addLights(scene) {
+export function addLights(scene) {
   scene.add(new THREE.HemisphereLight(0xdff3ff, 0x4a4030, SKY.day.sky));
 
   const sun = new THREE.DirectionalLight(0xffffff, SKY.day.sun);
@@ -31,7 +31,7 @@ function addLights(scene) {
 }
 
 // Słońce "idzie" za graczem, żeby cienie były też daleko od środka miasta (np. w Fortunie).
-function sunFollower(sun) {
+export function sunFollower(sun) {
   return (p) => {
     sun.position.set(p.x + SUN_OFFSET.x, SUN_OFFSET.y, p.z + SUN_OFFSET.z);
     sun.target.position.set(p.x, 0, p.z);

@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { TILE, TEXTURE_NAMES, tileRepeat } from '../src/surfaces.js';
+import { TILE, TEXTURE_NAMES, textureFile, tileRepeat } from '../src/surfaces.js';
 import { LOOKS, ALL_LOOKS, lookFor, motionOf, MODEL_HEIGHT, PERSON_HEIGHT } from '../src/characterLooks.js';
 
 const file = (path) => new URL(`../${path}`, import.meta.url);
 
 test('każda tekstura ma swój obrazek w assets/textures', () => {
   for (const name of TEXTURE_NAMES) {
-    const path = file(`assets/textures/${name}.jpg`);
-    assert.ok(existsSync(path), `brak ${name}.jpg`);
-    assert.ok(statSync(path).size > 10_000, `${name}.jpg jest podejrzanie mały`);
+    const path = file(`assets/textures/${textureFile(name)}`);
+    assert.ok(existsSync(path), `brak ${name}`);
+    assert.ok(statSync(path).size > 10_000, `${name} jest podejrzanie mały`);
   }
 });
 

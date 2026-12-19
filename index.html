@@ -21,6 +21,7 @@
   <div id="health"><div id="health-fill"></div></div>
   <div id="wanted" class="hidden"></div>
   <div id="flash"></div>
+  <div id="street" class="hidden"></div>
   <div id="message" class="hidden"></div>
   <div id="weapon"></div>
   <div id="loot" class="hidden"></div>
@@ -37,6 +38,7 @@
       <button class="map-tab active" data-page="map">🗺️ Mapa</button>
       <button class="map-tab" data-page="missions">⭐ Misje</button>
       <button class="map-tab" data-page="commands">💻 Komendy</button>
+      <span class="map-help">🛴 Rybnik, Maroko-Nowiny, Smolna i Śródmieście · kółko myszy: przybliżanie · przeciągnij: przesuwanie</span>
       <button class="map-close">Zamknij ✕ (M)</button>
     </div>
     <div class="map-page"><canvas></canvas></div>
@@ -99,6 +101,13 @@
   <p id="story-big" class="hidden"></p>
   <p id="skip" class="hidden">Enter — pomiń intro</p>
 
+  <div id="trick" class="hidden">
+    <b class="trick-title"></b>
+    <div class="trick-bar"><i></i></div>
+    <p class="trick-warning"></p>
+    <p class="trick-best"></p>
+  </div>
+
   <div id="fade"></div>
 
   <div id="loading" class="hidden">
@@ -114,6 +123,7 @@
     <h1>Robbery World</h1>
     <div class="menu-main">
       <button class="menu-play">▶ Graj</button>
+      <button class="menu-mode" data-mode="escooter">🛴 Escooter Life</button>
       <button class="menu-settings">⚙ Ustawienia</button>
     </div>
     <div class="menu-modes hidden">
@@ -130,26 +140,47 @@
   <div id="overlay" class="hidden">
     <h1>Pauza</h1>
     <p class="start">Kliknij, żeby wrócić do gry</p>
-    <ul>
-      <li><b>W A S D</b> chodzenie</li>
-      <li><b>Myszka</b> rozglądanie się</li>
-      <li><b>Spacja</b> skok</li>
-      <li><b>Shift</b> bieg</li>
-      <li><b>F</b> motor · regał w willi (tajne przejście)</li>
-      <li><b>Lewy klik</b> cios / strzał</li>
-      <li><b>Tab</b> ekwipunek i pieniądze</li>
-      <li><b>1-9</b> wybór broni</li>
-      <li><b>B</b> sklep z bronią (w sklepie)</li>
-      <li><b>E</b> (trzymaj) napad przy znaku <b>$</b></li>
-      <li><b>K</b> (trzymaj) kradzież auta, które stoi przed Tobą</li>
-      <li><b>G</b> (trzymaj) poddaj się policji</li>
-      <li><b>M</b> mapa świata, misje i lista komend</li>
-      <li><b>~</b> komendy (tylko w trybie Sandbox)</li>
-      <li><b>Esc</b> pauza</li>
-    </ul>
-    <p class="warning">Nie zaczepiaj przechodniów w <span>czerwonych koszulkach</span>, jak ich uderzysz, oddają!</p>
-    <p class="warning">Bijesz niewinnych? Przyjedzie <span>policja</span>. Zgub ją, uciekając daleko.</p>
-    <p class="warning">Łup z napadu zanieś do <span>tajnej bazy</span> w willi, wtedy zamieni się w pieniądze.</p>
+    <div class="city-help">
+      <ul>
+        <li><b>W A S D</b> chodzenie</li>
+        <li><b>Myszka</b> rozglądanie się</li>
+        <li><b>Spacja</b> skok</li>
+        <li><b>Shift</b> bieg</li>
+        <li><b>F</b> motor · regał w willi (tajne przejście)</li>
+        <li><b>Lewy klik</b> cios / strzał</li>
+        <li><b>Tab</b> ekwipunek i pieniądze</li>
+        <li><b>1-9</b> wybór broni</li>
+        <li><b>B</b> sklep z bronią (w sklepie)</li>
+        <li><b>E</b> (trzymaj) napad przy znaku <b>$</b></li>
+        <li><b>K</b> (trzymaj) kradzież auta, które stoi przed Tobą</li>
+        <li><b>G</b> (trzymaj) poddaj się policji</li>
+        <li><b>M</b> mapa świata, misje i lista komend</li>
+        <li><b>~</b> komendy (tylko w trybie Sandbox)</li>
+        <li><b>Esc</b> pauza</li>
+      </ul>
+      <p class="warning">Nie zaczepiaj przechodniów w <span>czerwonych koszulkach</span>, jak ich uderzysz, oddają!</p>
+      <p class="warning">Bijesz niewinnych? Przyjedzie <span>policja</span>. Zgub ją, uciekając daleko.</p>
+      <p class="warning">Łup z napadu zanieś do <span>tajnej bazy</span> w willi, wtedy zamieni się w pieniądze.</p>
+    </div>
+    <div class="escooter-help">
+      <ul>
+        <li><b>W A S D</b> chodzenie</li>
+        <li><b>Myszka</b> rozglądanie się</li>
+        <li><b>Spacja</b> skok</li>
+        <li><b>Shift</b> bieg</li>
+        <li><b>F</b> wsiądź na hulajnogę / zsiądź</li>
+        <li><b>Inne hulajnogi</b> (Dualtron, KuKirin, Kaabo...) stoją przed blokiem Orzepowicka 18. Zobacz na mapie (M)</li>
+        <li><b>Na hulajnodze</b> W gaz · S hamulec · A D skręt · M Single/Dual · N mapa</li>
+        <li><b>Ctrl</b> wheelie (trzymaj W i stuknij Ctrl): za wysoko = lewy klik, za nisko = prawy klik</li>
+        <li><b>F1 / F2</b> (trzymaj w czasie wheelie) jedna ręka / noga za ramę</li>
+        <li><b>Shift + W</b> na hulajnodze: stoppie</li>
+        <li><b>Uderzenie</b> w auto albo ścianę szybciej niż 15 km/h = wywrotka</li>
+        <li><b>Policja</b> goni za jazdę na jednym kole i ponad 25 km/h. Schowaj się za budynkami, żeby ją zgubić</li>
+        <li><b>M</b> mapa z nazwami ulic (pieszo)</li>
+        <li><b>F5</b> powrót do menu</li>
+      </ul>
+      <p>Mapa na podstawie Rybnika (Maroko-Nowiny, Smolna i Śródmieście): © współtwórcy <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+    </div>
   </div>
 
   <script type="module" src="src/main.js"></script>

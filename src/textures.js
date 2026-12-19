@@ -1,6 +1,6 @@
 // Ładuje tekstury z assets/textures i robi z nich materiały. Ładujemy je raz, przed budową świata.
 import * as THREE from 'three';
-import { TEXTURE_NAMES, tileRepeat } from './surfaces.js';
+import { TEXTURE_NAMES, textureFile, tileRepeat } from './surfaces.js';
 
 const textures = {};
 
@@ -9,7 +9,7 @@ export async function loadTextures(onFile) {
   const loader = new THREE.TextureLoader();
   await Promise.all(TEXTURE_NAMES.map(async (name) => {
     try {
-      const texture = await loader.loadAsync(`assets/textures/${name}.jpg`);
+      const texture = await loader.loadAsync(`assets/textures/${textureFile(name)}`);
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
       texture.colorSpace = THREE.SRGBColorSpace;

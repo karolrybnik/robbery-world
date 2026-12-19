@@ -56,8 +56,11 @@ function drawMap(canvas, player, yaw, marker) {
     ctx.fillText(p.name, at.x, at.y - 9);
   }
 
-  // My: czerwona strzałka w stronę, w którą patrzymy.
-  const me = toMap(view, player.x, player.z);
+  drawArrow(ctx, toMap(view, player.x, player.z), yaw);
+}
+
+// My: czerwona strzałka w stronę, w którą patrzymy. me = miejsce na obrazku { x, y }.
+export function drawArrow(ctx, me, yaw) {
   ctx.save();
   ctx.translate(me.x, me.y);
   ctx.rotate(-yaw);

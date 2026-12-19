@@ -38,6 +38,7 @@ import { createFist, setWeaponView, updateFist } from './fist.js';
 import { createTracerPool, updateTracerPool } from './tracer.js';
 import { createInventory, selectSlot, cycleWeapon, currentWeapon } from './weapons.js';
 import { WANTED, createWanted, addCrime, raiseAlarm, updateWanted, wantedNews } from './wanted.js';
+import { createEscooterLife } from './escooterFlow.js';
 import { createPatrol, syncPatrol, drawPatrol } from './patrol.js';
 
 const MAX_HEALTH = 100;
@@ -59,8 +60,9 @@ const loading = createLoadingScreen(TEXTURE_NAMES.length + ALL_LOOKS.length + CA
 const audio = createAudio();
 audio.load(); // dźwięki dochodzą w tle (gra nie czeka)
 const input = createInput(canvas, overlay);
-const start = createStartFlow({ input, loading, onPlay: (mode) => (mode === 'story' ? prologue.start() : startSandbox()) });
-await Promise.all([loadTextures(loading.fileLoaded), loadCharacters(loading.fileLoaded), loadCars(loading.fileLoaded)]); // tekstury, postacie, auta
+const start = createStartFlow({ input, loading, onPlay: (mode) => ({ story: () => prologue.start(), sandbox: () => startSandbox(), escooter: () => escooter.start() })[mode]() });
+const escooter = createEscooterLife({ renderer, input, audio }); // osobna mapa: Maroko-Nowiny
+await Promise.all([loadTextures(loading.fileLoaded), loadCharacters(loading.fileLoaded), loadCars(loading.fileLoaded), escooter.load()]); // tekstury, postacie, auta, mapa
 const { solids, spawn, secretDoor, bookcase, followSun, setNight } = buildWorld(scene);
 const thumbs = renderThumbnails(); // zdjęcia broni do sklepu i ekwipunku
 const hud = createHud(thumbs);

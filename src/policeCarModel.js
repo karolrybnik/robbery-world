@@ -56,11 +56,11 @@ export function createPoliceCarModel(scene, swat = false) {
   return { group, red, blue };
 }
 
-// time = czas gry w sekundach (do migania kogutów).
-export function updatePoliceCarModel(model, car, time) {
+// time = czas gry w sekundach (do migania kogutów). lights = czy koguty są włączone.
+export function updatePoliceCarModel(model, car, time, lights = true) {
   model.group.position.set(car.x, 0, car.z);
   model.group.rotation.y = car.heading;
   const redOn = Math.floor(time * 6) % 2 === 0;
-  model.red.material.emissive.setHex(redOn ? 0xff0000 : 0x000000);
-  model.blue.material.emissive.setHex(redOn ? 0x000000 : 0x0044ff);
+  model.red.material.emissive.setHex(lights && redOn ? 0xff0000 : 0x000000);
+  model.blue.material.emissive.setHex(lights && !redOn ? 0x0044ff : 0x000000);
 }

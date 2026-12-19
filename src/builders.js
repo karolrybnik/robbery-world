@@ -89,7 +89,7 @@ export function makeSignTexture(text, bg, fg) {
   ctx.font = 'bold 72px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 256, 68);
+  ctx.fillText(text, 256, 68, 470); // za długi napis robi się węższy, żeby się zmieścił
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
