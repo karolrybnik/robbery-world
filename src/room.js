@@ -9,6 +9,7 @@ import { cleanSetup } from './studio.js';
 export const MAX_PLAYERS = 30;
 export const SILENCE = 150; // po tylu sekundach ciszy uznajemy, że gracz zniknął, i zwalniamy jego nick
 export const FLOOD = 40; // więcej wiadomości na sekundę od jednej osoby = rozłączamy (gra wysyła 10)
+export const SHOT = { far: 320, most: 100 }; // strzał dolatuje najwyżej tyle metrów i zabiera najwyżej tyle zdrowia
 const LONGEST = 8192; // dłuższych wiadomości nie czytamy
 
 // Strój od gracza: bez zepsutych wartości i bez brzydkich napisów na plecach.
@@ -65,6 +66,15 @@ export function createRoom(now = () => Date.now() / 1000) {
     tellOthers(conn, { type: 'in', player: visible(player) });
   }
 
+  // Strzał: dowiaduje się tylko trafiony, i tylko gdy naprawdę jest w pobliżu.
+  function shoot(player, { n, damage }) {
+    const found = [...players].find(([, other]) => other.n === n);
+    if (!found || found[1] === player || !player.state || !found[1].state || !(damage > 0)) return;
+    const [conn, { state }] = found;
+    if (Math.hypot(state.x - player.state.x, state.z - player.state.z) > SHOT.far) return;
+    send(conn, { type: 'hit', nick: player.nick, damage: Math.min(SHOT.most, damage) });
+  }
+
   function flooding(conn) {
     const last = traffic.get(conn);
     if (!last || now() - last.since >= 1) traffic.set(conn, { since: now(), count: 1 });
@@ -99,6 +109,8 @@ export function createRoom(now = () => Date.now() / 1000) {
     } else if (data?.type === 'outfit') {
       player.outfit = safeOutfit(data.outfit);
       tellOthers(conn, { type: 'outfit', n: player.n, outfit: player.outfit });
+    } else if (data?.type === 'hit') {
+      shoot(player, data);
     } else if (data?.type === 'setup' && Object.hasOwn(SCOOTERS, data.model)) { // hulajnoga przerobiona w studiu
       const { model } = data;
       const setup = cleanSetup(SCOOTERS[model].look, data.setup);

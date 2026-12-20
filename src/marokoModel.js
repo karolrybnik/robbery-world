@@ -1,14 +1,18 @@
-// Wygląd mapy Escooter Life (trzy dzielnice Rybnika): trawa, ulice, bloki, drzewa i szary mur. Dane z assets/maps/maroko-nowiny.json.
+// Wygląd mapy Escooter Life (cały Rybnik): trawa, woda, ulice, bloki, drzewa i szary mur. Dane z assets/maps.
 // Wszystko z jednego rodzaju (np. wszystkie ściany) to jeden duży model, dzięki temu gra się nie tnie.
 import * as THREE from 'three';
 import { addLights, sunFollower } from './world.js';
 import { plainMaterial } from './builders.js';
+import { makeBendable } from './cityShader.js';
 import { texturedMaterial } from './textures.js';
 import { TILE } from './surfaces.js';
 import { WALL_HEIGHT, toPoints } from './marokoMap.js';
 import { bothSidesLit, createBatch, flatShape, flatTriangle, wallPiece } from './batch.js';
 import { edgesOf, lengthOf } from './marokoFacades.js';
-import { buildBuildings } from './marokoBuildings.js';
+import { createCityModel } from './rybnikModel.js';
+import { buildPumptrack } from './pumptrackModel.js';
+import { buildSkatepark } from './skateparkModel.js';
+import { buildRailway } from './trainModel.js';
 
 const HAZE = 0xafd4f6; // kolor nieba przy ziemi: w nim znikają dalekie budynki
 
@@ -48,23 +52,37 @@ export function addDashes(batch, points, y) {
 }
 
 // Ziemia i ulice leżą prawie na tej samej wysokości, więc rysujemy je po kolei (order), bez migotania.
+const ground = { depthWrite: false };
+let looks = null; // wspólne dla wszystkich kwadratów miasta
+const streetLooks = () => looks ??= {
+  sidewalk: texturedMaterial('kostka', 1, 1, 0xffffff, ground),
+  asphalt: texturedMaterial('asfalt', 1, 1, 0xffffff, ground),
+  lines: plainMaterial(0xffffff, ground),
+};
+
 function buildGround(scene, map) {
-  const layers = { grass: createBatch(), sidewalk: createBatch(), asphalt: createBatch(), lines: createBatch() };
-  flatShape(layers.grass, toPoints(map.wall), 0, TILE.trawnik);
+  const [grass, water] = [createBatch(), createBatch()];
+  flatShape(grass, toPoints(map.wall), 0, TILE.trawnik);
+  for (const ring of map.water) flatShape(water, toPoints(ring), 0.005, 1);
+  grass.addTo(scene, texturedMaterial('trawnik', 1, 1, 0xe4e8d0, ground), { order: -5 });
+  water.addTo(scene, plainMaterial(0x3b82b8, { ...ground, roughness: 0.2 }), { order: -4 });
+}
+
+// Ulice w jednym kwadracie miasta.
+function buildStreets(scene, map) {
+  const layers = { sidewalk: createBatch(), asphalt: createBatch(), lines: createBatch() };
   for (const ring of map.parkings) flatShape(layers.asphalt, toPoints(ring), 0.02, TILE.asfalt);
   for (const ring of map.squares) flatShape(layers.sidewalk, toPoints(ring), 0.01, TILE.kostka); // Rynek i inne place
-  for (const track of map.tracks) addStrip(layers.asphalt, toPoints(track), 2, 0.02, TILE.asfalt); // pumptrack
   for (const road of map.roads) {
     const points = toPoints(road.p);
     if (road.t !== 'service') addStrip(layers.sidewalk, points, road.w + (road.t === 'road' ? 4 : 0), 0.01, TILE.kostka);
     if (road.t !== 'path') addStrip(layers.asphalt, points, road.w, 0.02, TILE.asfalt);
     if (road.lined) addDashes(layers.lines, points, 0.03);
   }
-  const extra = { depthWrite: false };
-  layers.grass.addTo(scene, texturedMaterial('trawnik', 1, 1, 0xe4e8d0, extra), { order: -4 });
-  layers.sidewalk.addTo(scene, texturedMaterial('kostka', 1, 1, 0xffffff, extra), { order: -3 });
-  layers.asphalt.addTo(scene, texturedMaterial('asfalt', 1, 1, 0xffffff, extra), { order: -2 });
-  layers.lines.addTo(scene, plainMaterial(0xffffff, extra), { order: -1 });
+  const look = streetLooks();
+  layers.sidewalk.addTo(scene, look.sidewalk, { order: -3 });
+  layers.asphalt.addTo(scene, look.asphalt, { order: -2 });
+  layers.lines.addTo(scene, look.lines, { order: -1 });
 }
 
 // Drzewo to trzy skrzyżowane obrazki. Jeden model narysowany setki razy, każde drzewo trochę inne.
@@ -79,11 +97,12 @@ function treeGeometry() {
   return geometry;
 }
 
+let tree3d = null; // kształt i liście, wspólne dla wszystkich drzew
 // list = [x, z, x, z, ...]
 export function addTrees(scene, list) {
   const spots = toPoints(list);
-  const leaves = bothSidesLit(texturedMaterial('drzewo', 1, 1, 0xffffff, { alphaTest: 0.4 }));
-  const trees = new THREE.InstancedMesh(treeGeometry(), leaves, spots.length);
+  tree3d ??= [treeGeometry(), bothSidesLit(texturedMaterial('drzewo', 1, 1, 0xffffff, { alphaTest: 0.4 }))];
+  const trees = new THREE.InstancedMesh(...tree3d, spots.length);
   const tree = new THREE.Object3D();
   spots.forEach(([x, z], i) => {
     const size = 6 + ((i * 37) % 10) * 0.35; // od 6 do 9 metrów
@@ -118,6 +137,7 @@ function buildSky(scene) {
     new THREE.SphereGeometry(500, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
     new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false, depthWrite: false }),
   );
+  sky.name = 'niebo'; // po nazwie znajduje je pogoda (weather.js)
   sky.frustumCulled = false;
   sky.renderOrder = -10;
   sky.onBeforeRender = (renderer, _scene, camera) => {
@@ -128,16 +148,25 @@ function buildSky(scene) {
   scene.add(sky);
 }
 
-// Buduje całą dzielnicę. Zwraca funkcję, dzięki której słońce (i cienie) idzie za graczem.
+// Buduje miasto. Zwraca funkcję na każdą klatkę: słońce (i cienie) idzie za graczem, a dookoła niego dobudowują się ulice i domy.
 export function buildMaroko(scene, map) {
   scene.background = new THREE.Color(HAZE);
   scene.fog = new THREE.Fog(HAZE, 150, 520);
   const sun = addLights(scene);
   scene.add(new THREE.AmbientLight(0xffffff, 1.1)); // jaśniejsze cienie: żółty blok w cieniu dalej jest żółty
   buildSky(scene);
-  buildGround(scene, map);
-  buildBuildings(scene, map);
-  addTrees(scene, map.trees);
+  const meadow = new THREE.Group();
+  buildGround(meadow, map);
+  makeBendable(meadow); // po mocnej bombie trawa jest spalona
+  scene.add(meadow);
+  buildPumptrack(scene);
+  buildSkatepark(scene, map);
+  buildRailway(scene);
   buildWall(scene, map);
-  return sunFollower(sun);
+  const city = createCityModel(scene, map, { buildStreets, plantTrees: addTrees });
+  const followSun = sunFollower(sun);
+  return (player) => {
+    followSun(player);
+    city.update(player);
+  };
 }

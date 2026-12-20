@@ -1,3 +1,4 @@
 maroko-nowiny.json - ulice, budynki i zieleń dzielnic Maroko-Nowiny, Smolna i Śródmieście w Rybniku.
 Dane: © współtwórcy OpenStreetMap (https://www.openstreetmap.org/copyright), licencja ODbL 1.0.
 Mapa jest uproszczona (tools/buildMaroko.js): część wysokości budynków i miejsca drzew są zgadnięte.
+rybnik.json - reszta Rybnika, te same dane i licencja, uproszczona przez tools/buildRybnik.js.

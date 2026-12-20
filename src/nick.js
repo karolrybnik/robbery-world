@@ -8,7 +8,7 @@ const LOOKS_LIKE = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: '
 
 export const cleanNick = (nick) => (typeof nick === 'string' ? nick.normalize('NFC').trim() : '');
 
-// "Filip" i "FILIP" to ten sam nick, żeby nikt się nie podszywał.
+// "Turbo" i "TURBO" to ten sam nick, żeby nikt się nie podszywał.
 export const nickKey = (nick) => cleanNick(nick).toLowerCase();
 
 export function isRude(text) {

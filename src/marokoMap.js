@@ -63,6 +63,15 @@ export function createWalls(map) {
   return cells;
 }
 
+// Czy jakaś ściana jest bliżej niż radius (najwyżej 1 m, bo tyle zapasu mają kwadraty).
+export function closeTo(x, z, walls, radius) {
+  const edges = walls.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? [];
+  return edges.some((edge) => {
+    const c = closestOnSegment(x, z, ...edge);
+    return Math.hypot(x - c.x, z - c.z) < radius;
+  });
+}
+
 // Odsuwa gracza od ścian, do których podszedł za blisko. null = nie ma tu miejsca (np. ciasny kąt).
 function pushOut(x, z, walls, radius) {
   const edges = walls.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? [];
@@ -91,7 +100,7 @@ export function slide(from, dx, dz, walls, radius = SETTINGS.radius) {
   return spot;
 }
 
-const GROUND = [{ minX: -5000, maxX: 5000, minY: -1, maxY: 0, minZ: -5000, maxZ: 5000 }];
+const GROUND = [{ minX: -20000, maxX: 20000, minY: -1, maxY: 0, minZ: -20000, maxZ: 20000 }];
 
 // Jeden krok gry: ruch jak w zwykłej grze (stepPlayer), a potem ściany dzielnicy.
 export function stepWalker(player, input, dt, walls) {

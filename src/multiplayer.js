@@ -18,10 +18,11 @@ function freeMemory(root) {
   root.removeFromParent();
 }
 
-function createOther(scene, { nick, outfit }) {
+// Postać innego gracza albo bota (botsFlow.js).
+export function createOther(scene, { nick, outfit }) {
   const place = new THREE.Group(); // wszystko, co należy do tego gracza
   scene.add(place);
-  const body = createBodyModel(place, outfit);
+  const body = createBodyModel(place, outfit, true);
   const tag = createNickTag(scene, nick);
   let worn = outfit;
   let fresh = true;

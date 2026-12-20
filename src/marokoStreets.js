@@ -2,7 +2,8 @@
 import { closestOnSegment, toPoints } from './marokoMap.js';
 
 export const NEAR_STREET = 25; // tyle metrów od ulicy jeszcze pokazujemy jej nazwę
-export const MAX_ZOOM = 10;
+export const MAX_ZOOM = 60; // zoom 1 = całe miasto
+export const START_ZOOM = 5; // po otwarciu mapy widać okolicę gracza
 const LABEL_GAP = 14; // tyle pikseli odstępu między napisami
 
 // "Budowlanych" → "ul. Budowlanych", ale "Rondo Mazamet" zostaje bez zmian.

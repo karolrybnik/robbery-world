@@ -1,6 +1,7 @@
 // Tricki na hulajnodze: wheelie (tylne koło), stoppie (przednie koło), upadek i wobbling (drgająca kierownica).
 // Same liczby, bez grafiki. tilt = przechylenie w radianach: + przód w górze, - tył w górze.
 import { ecrossForce, ecrossNames, limitsOf, noEcrossTrick, stepEcross } from './ecrossTricks.js';
+import { airNames, noAir } from './airTricks.js';
 
 export const WHEEL_Z = 0.52; // koła od środka hulajnogi (metry)
 export const WHEEL_RADIUS = 0.13;
@@ -33,7 +34,7 @@ export const WOBBLE = {
 export const FALL_TIME = 2.2; // tyle sekund leżymy, potem sami wstajemy
 
 export function noTrick() {
-  return { trick: 'none', tilt: 0, tiltSpeed: 0, wobble: 0, fall: 0, time: 0, best: 0, hand: 0, leg: 0, stoppieReady: true, ...noEcrossTrick() };
+  return { trick: 'none', tilt: 0, tiltSpeed: 0, wobble: 0, fall: 0, time: 0, best: 0, hand: 0, leg: 0, stoppieReady: true, ...noEcrossTrick(), ...noAir() };
 }
 
 const toward = (from, to, step) => from + Math.max(-step, Math.min(step, to - from));
@@ -88,7 +89,7 @@ export function stepTricks(scooter, controls, dt, rng = Math.random) {
     s = { ...s, tilt, time: s.time + dt };
     if (!holding && tilt === 0) s = { ...s, trick: 'none', time: 0 };
   }
-  const free = s.trick === 'wheelie'; // ręka i noga tylko w czasie wheelie
+  const free = s.trick === 'wheelie' || s.hop > 0.1; // ręka i noga tylko w czasie wheelie albo w powietrzu
   return {
     ...stepEcross(s, controls, dt),
     hand: toward(s.hand, free && controls.oneHand ? 1 : 0, 4 * dt),
@@ -127,7 +128,7 @@ export function wobbleAngle(scooter, time) {
 // Co pokazać na ekranie: { title, warning } albo null.
 export function trickText(s) {
   if (s.trick === 'fall') return { title: '💥 UPADEK!', warning: 'Zaraz wstaniesz' };
-  const extra = ecrossNames(s);
+  const extra = [...airNames(s), ...ecrossNames(s)];
   let title = extra.join(' + ');
   if (s.trick === 'wheelie') {
     title = `WHEELIE ${s.time.toFixed(1)} s${s.hand > 0.5 ? ' + ONE HAND' : ''}${s.leg > 0.5 ? ' + NOGA ZA RAMĘ' : ''}${extra.map((name) => ` + ${name}`).join('')}`;

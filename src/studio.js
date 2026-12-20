@@ -6,14 +6,16 @@ const REACH = 0.95; // tak blisko ściany trzeba podejść, żeby wejść (metry
 const EXIT = 1.5; // tak daleko od ściany stoimy po wyjściu
 
 export const facingDoor = Math.atan2(DOOR.out[0], DOOR.out[1]); // yaw gracza, który patrzy na drzwi
-export const outside = (distance) => ({ x: DOOR.x + DOOR.out[0] * distance, z: DOOR.z + DOOR.out[1] * distance });
-export const exitSpot = { ...outside(EXIT), yaw: facingDoor + Math.PI };
+export const outside = (distance, door = DOOR) => ({ x: door.x + door.out[0] * distance, z: door.z + door.out[1] * distance });
+export const exitFrom = (door) => ({ ...outside(EXIT, door), yaw: Math.atan2(door.out[0], door.out[1]) + Math.PI });
+export const exitSpot = exitFrom(DOOR);
 
-export function atDoor({ x, z }) {
-  const [dx, dz] = [x - DOOR.x, z - DOOR.z];
-  const away = dx * DOOR.out[0] + dz * DOOR.out[1];
-  const aside = Math.abs(dx * DOOR.out[1] - dz * DOOR.out[0]);
-  return away > -0.2 && away < REACH && aside < DOOR.width / 2;
+// door = drzwi studia albo klatki 18A (hall18.js).
+export function atDoor({ x, z }, door = DOOR) {
+  const [dx, dz] = [x - door.x, z - door.z];
+  const away = dx * door.out[0] + dz * door.out[1];
+  const aside = Math.abs(dx * door.out[1] - dz * door.out[0]);
+  return away > -0.2 && away < REACH && aside < door.width / 2;
 }
 
 // Animacja wejścia w sekundach: drzwi się rozsuwają, robi się ciemno, świeci napis STUDIO i widać środek.

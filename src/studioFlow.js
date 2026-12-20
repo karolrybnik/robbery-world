@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createScooter } from './scooter.js';
 import { createScooterModel } from './scooterModel.js';
+import { groupModels } from './scooterFleet.js';
 import { SCOOTERS } from './scooterTypes.js';
 import { atDoor, exitSpot, facingDoor, factorySetup, introAt, outside } from './studio.js';
 import { createDressingRoom } from './dressingRoom.js';
@@ -73,8 +74,8 @@ export function createStudio({ scene, input, models, outfit, onChange, onDress, 
     buttons.push(button);
   }
   addChoice(lists.me, ME, '👕 Moja postać');
-  for (const model of [...models].sort((a, b) => SCOOTERS[a].name.localeCompare(SCOOTERS[b].name))) {
-    addChoice(lists[SCOOTERS[model].ecross ? 'ecross' : 'scooter'], model, SCOOTERS[model].name);
+  for (const [kind, group] of Object.entries(groupModels(models))) {
+    for (const model of group) addChoice(lists[kind], model, SCOOTERS[model].name);
   }
 
   find('reset').addEventListener('click', () => {

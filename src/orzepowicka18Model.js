@@ -8,7 +8,7 @@ import { addPart } from './scooterParts.js';
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 // Grupa na ścianie: X = wzdłuż ściany od punktu a, Y = w górę, Z = na zewnątrz.
-function onWall(scene, [a, b]) {
+export function onWall(scene, [a, b]) {
   const length = lengthOf([a, b]);
   const along = new THREE.Vector3((b[0] - a[0]) / length, 0, (b[1] - a[1]) / length);
   const group = new THREE.Group();

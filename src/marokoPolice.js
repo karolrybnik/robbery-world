@@ -110,7 +110,8 @@ function chase(unit, police, player, speed, dt, walls, life) {
 // Po pościgu radiowóz wraca na najbliższą ulicę, a stamtąd na patrol.
 function nearestRoute(life, unit) {
   let best = null;
-  for (const e of life.roads.edges) {
+  const close = life.roads.near(unit, 400);
+  for (const e of close.length ? close : life.roads.edges) {
     const c = closestOnSegment(unit.x, unit.z, ...e.from, ...e.to);
     const d = distance(unit, c) + Math.abs(between(unit.heading, Math.atan2(-e.dir[0], -e.dir[1]))) * 4;
     if (!best || d < best.d) best = { d, e };

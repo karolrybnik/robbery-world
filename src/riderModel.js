@@ -1,8 +1,10 @@
 // Całe ciało gracza w widoku z trzeciej osoby: ten sam rider jeździ (ridePose) i chodzi (walkPose). Wygląd: riderBody.js.
 import * as THREE from 'three';
 import { buildRiderBody } from './riderBody.js';
+import { mergeParts } from './scooterParts.js';
 import { STRIDE, bodyPoints, ridePose, walkPose } from './riderPose.js';
 import { SCOOTERS } from './scooterTypes.js';
+import { groundAt } from './pumptrack.js';
 
 const toward = (from, to, step) => from + Math.max(-step, Math.min(step, to - from));
 const BACK = new THREE.Vector3(0, 0, 1);
@@ -18,12 +20,22 @@ function stretch(part, from, to) {
 }
 
 // Ubrany rider: dress(strój) przebiera go (body jest wtedy nowe), apply(poza) ustawia stawy.
-export function createRider(outfit) {
-  let { body, torso, head, sides } = buildRiderBody(outfit);
+// merged = każda część ciała sklejona w jedną bryłę. Przy wielu postaciach naraz gra rysuje dużo mniej rzeczy.
+export function createRider(outfit, merged = false) {
+  const build = (look) => {
+    const parts = buildRiderBody(look);
+    if (merged) {
+      const groups = [];
+      parts.body.traverse((part) => { if (!part.isMesh) groups.push(part); });
+      groups.forEach(mergeParts);
+    }
+    return parts;
+  };
+  let { body, torso, head, sides } = build(outfit);
 
   function dress(next) {
     const old = body;
-    ({ body, torso, head, sides } = buildRiderBody(next));
+    ({ body, torso, head, sides } = build(next));
     old.parent?.add(body);
     body.position.copy(old.position);
     body.rotation.copy(old.rotation);
@@ -57,8 +69,8 @@ export function createRider(outfit) {
 }
 
 // update(...) co klatkę ustawia ridera na pojeździe albo na ziemi.
-export function createBodyModel(scene, outfit) {
-  const rider = createRider(outfit);
+export function createBodyModel(scene, outfit, merged = false) {
+  const rider = createRider(outfit, merged);
   let heading = 0;
   let last = null;
   const walk = { phase: 0, go: 0, run: 0, air: 0, time: 0 };
@@ -86,7 +98,7 @@ export function createBodyModel(scene, outfit) {
     walk.run = toward(walk.run, moving && running ? 1 : 0, dt * 5);
     walk.air = toward(walk.air, player.onGround ? 0 : 1, dt * 7);
     walk.phase += distance / (STRIDE.walk + (STRIDE.run - STRIDE.walk) * walk.run);
-    body.position.set(player.x, player.y, player.z);
+    body.position.set(player.x, player.y + groundAt(player.x, player.z), player.z);
     body.rotation.y = heading;
     rider.apply(walkPose(walk));
   }
@@ -96,7 +108,8 @@ export function createBodyModel(scene, outfit) {
     neckAt: (target) => rider.head.getWorldPosition(target), // gdzie jest szyja: nad nią wisi nick
     leave() { scene.add(rider.body); }, // zsiada, zanim hulajnoga zniknie ze sceny
     update({ third, riding, player, scooter, bike, yaw, running, dt }) {
-      const moved = last ? [player.x - last.x, player.z - last.z] : [0, 0];
+      let moved = last ? [player.x - last.x, player.z - last.z] : [0, 0];
+      if (player.train) moved = [0, 0]; // na dachu pociągu to on jedzie, a nie my biegniemy
       last = { x: player.x, z: player.z };
       rider.body.visible = third;
       if (!third || riding) heading = yaw;

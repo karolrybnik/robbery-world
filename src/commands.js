@@ -217,11 +217,12 @@ export const COMMANDS = [
   } },
 ];
 
+// list = lista komend (Escooter Life ma swoją: trainFlow.js).
 // Wpisany tekst → wynik { ok, text }. Wielkość liter i polskie znaki nie mają znaczenia.
-export function runCommand(game, line) {
+export function runCommand(game, line, list = COMMANDS) {
   const [name, ...args] = String(line).trim().replace(/^\//, '').split(/\s+/);
   if (!name) return fail('Wpisz komendę, np. pomoc');
-  const command = COMMANDS.find((c) => c.name === plain(name));
+  const command = list.find((c) => c.name === plain(name));
   if (!command) return fail(`Nie ma komendy "${name}". Wpisz pomoc.`);
   return command.run(game, args);
 }

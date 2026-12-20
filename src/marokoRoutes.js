@@ -1,17 +1,14 @@
 // Trasy po mapie Maroko-Nowiny: po nich jeżdżą auta i chodzą przechodnie. Same liczby, bez grafiki.
 // Sieć = odcinki ulic (edges). Każdy ma kierunek, więc ulica dwukierunkowa to dwa odcinki.
 import { insidePolygon, toPoints } from './marokoMap.js';
+import { boxOf, createGrid } from './grid.js';
 
 const keyOf = ([x, z]) => `${x},${z}`;
 
 // Czy środek odcinka jest w budynku (np. przejście przez blok)? Tamtędy nikt nie chodzi ani nie jeździ.
 function buildingTest(map) {
-  const shapes = map.buildings.map((b) => {
-    const ring = toPoints(b.p);
-    const [xs, zs] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
-    return { ring, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
-  });
-  return (x, z) => shapes.some((s) => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ && insidePolygon(x, z, s.ring));
+  const buildings = map.find?.buildings ?? createGrid(map.buildings, (b) => boxOf(b.p), 50);
+  return (x, z) => buildings.near(x, z).some((b) => insidePolygon(x, z, toPoints(b.p)));
 }
 
 // type = 'road' (auta) albo 'path' (chodniki). offset(road) = ile metrów w prawo od środka się poruszamy.
@@ -40,13 +37,24 @@ export function createNetwork(map, { type, offset, turnBack }) {
   };
   let out = index();
   const onward = (e) => (out.get(e.end) ?? []).filter((next) => next.end !== e.start);
-  while (!turnBack) { // wyrzucamy po kolei odcinki, z których nie da się jechać dalej
-    const left = edges.filter((e) => onward(e).length > 0);
-    if (left.length === edges.length) break;
-    edges = left;
+  if (!turnBack) { // wyrzucamy po kolei odcinki, z których nie da się jechać dalej
+    const into = new Map(); // skrzyżowanie → odcinki, które się na nim kończą
+    for (const e of edges) into.set(e.end, [...(into.get(e.end) ?? []), e]);
+    const gone = new Set();
+    let check = edges;
+    while (check.length > 0) {
+      const dead = [...new Set(check)].filter((e) => !gone.has(e) && onward(e).length === 0);
+      for (const e of dead) {
+        gone.add(e);
+        out.set(e.start, out.get(e.start).filter((other) => other !== e));
+      }
+      check = dead.flatMap((e) => into.get(e.start) ?? []);
+    }
+    edges = edges.filter((e) => !gone.has(e));
     out = index();
   }
-  return { edges, next: (e) => (onward(e).length > 0 ? onward(e) : out.get(e.end) ?? []) };
+  const starts = createGrid(edges, ({ from: [x, z] }) => ({ minX: x, maxX: x, minZ: z, maxZ: z }), 100);
+  return { edges, near: ({ x, z }, far) => starts.near(x, z, far), next: (e) => (onward(e).length > 0 ? onward(e) : out.get(e.end) ?? []) };
 }
 
 // Punkt na pasie przy skrzyżowaniu dwóch odcinków (w prawo od kierunku ruchu).

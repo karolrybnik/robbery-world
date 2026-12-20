@@ -10,6 +10,9 @@ import { seatGap } from './ecrossTricks.js';
 import { OWN } from './riderHands.js';
 import { addExtras } from './scooterExtras.js';
 import { factorySetup } from './studio.js';
+import { slopeAt } from './pumptrack.js';
+import { noseAngle } from './hillJump.js';
+import { AIR } from './airTricks.js';
 
 const VISIBLE = 130; // dalej hulajnogi są za małe, żeby je rysować (metry)
 
@@ -79,6 +82,7 @@ export function createScooterModel(scene, type) {
   const updateRider = type.ecross ? createEcrossRider(scene, group, type) : () => {};
 
   const wheels = wheelsOf(type);
+  const pivot = new THREE.Vector3();
   return {
     bike: { group, bars }, // tu siedzi kierowca (riderModel.js)
     setUp, // wygląd ze studia: kolory, naklejki, LED-y i VESC (factorySetup w studio.js)
@@ -91,8 +95,15 @@ export function createScooterModel(scene, type) {
       const { heading, tilt } = scooter;
       const base = tiltPoint(0, 0, tilt, wheels); // gdzie po przechyleniu jest środek hulajnogi
       const down = lying(scooter);
-      group.position.set(scooter.x + Math.sin(heading) * base.z, base.y + down * 0.1 + scooter.hop, scooter.z + Math.cos(heading) * base.z);
-      group.rotation.set(tilt + scooter.hopSpeed * 0.06, heading, scooter.lean + down * 1.4);
+      const hill = slopeAt(scooter); // na pumptracku stoimy na górce
+      group.position.set(scooter.x + Math.sin(heading) * base.z, hill.y + base.y + down * 0.1 + scooter.hop, scooter.z + Math.cos(heading) * base.z);
+      group.rotation.set(tilt + noseAngle(scooter, hill.pitch), heading, scooter.lean + hill.roll + down * 1.4);
+      if (scooter.flip || scooter.spin) { // salto i obrót: kręcimy się wokół środka kierowcy, a nie kół
+        group.position.add(pivot.set(0, AIR.pivot, 0).applyEuler(group.rotation));
+        group.rotation.x += scooter.flip;
+        group.rotation.y += scooter.spin;
+        group.position.sub(pivot.set(0, AIR.pivot, 0).applyEuler(group.rotation));
+      }
       // Przy dużej prędkości kierownica skręca się tylko odrobinę.
       front.rotation.y = (scooter.steer * 0.45) / (1 + Math.abs(scooter.speed) / 4) + wobbleAngle(scooter, time);
       hands.visible = riding && !fromOutside && scooter.trick !== 'fall';

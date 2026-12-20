@@ -3,14 +3,16 @@
 //   node tools/buildMaroko.js            (pobiera dane z internetu)
 //   node tools/buildMaroko.js dane.json  (bierze dane z pliku)
 import { readFile, writeFile } from 'node:fs/promises';
-import { insidePolygon, signedArea, closestOnSegment } from '../src/marokoMap.js';
+import { insidePolygon, signedArea } from '../src/marokoMap.js';
 import { knownLook } from './marokoColors.js';
+import {
+  AREA_SIGNS, MAIN, PATHS, ROAD_WIDTHS, SIGNS, centerOf, clipLine, distanceToEdges, edgesOf, flat, heightOf, kindOf, labelOf, ringOf, round, toMeters,
+} from './mapShapes.js';
 
-const CENTER = { lat: 50.0995, lon: 18.5215 }; // środek mapy = punkt (0, 0) w grze
 const QUERY = `[out:json][timeout:120][bbox:50.0815,18.5000,50.1090,18.5625];
 (way["building"];relation["building"];way["highway"];way["amenity"];way["natural"];way["leisure"];);out geom;`;
 
-// Szary mur: w przybliżeniu granica trzech dzielnic razem (metry, x = wschód, z = południe).
+// Dawny mur: w przybliżeniu granica trzech dzielnic razem (metry, x = wschód, z = południe).
 // Nowiny: Wawelska na północy, Żołędziowa i Kotucza na wschodzie, Góreckiego i Chabrowa na zachodzie.
 // Centrum: od Kotucza na wschód, południe Smolnej: tory kolejowe. Między dzielnicami nie ma muru.
 const WALL = [
@@ -29,121 +31,14 @@ const DWOREK = [[835, 130], [870, 85], [975, 70], [1015, 195], [1050, 330], [108
 
 const CAMPUS = [[1150, 40], [1335, 30], [1340, 190], [1150, 190]]; // stary park kampusu, tak samo
 
-// Szerokość jezdni i rodzaj nawierzchni (road = asfalt z chodnikiem, path = chodnik).
-const ROAD_WIDTHS = {
-  primary: 8, secondary: 8, tertiary: 7, secondary_link: 5, tertiary_link: 5, residential: 5.5, unclassified: 5.5,
-  living_street: 5, service: 4, footway: 2, path: 2, steps: 2, pedestrian: 4, cycleway: 2.5,
-};
-const MAIN = ['primary', 'secondary', 'tertiary'];
-const PATHS = ['footway', 'path', 'steps', 'pedestrian', 'cycleway'];
-
-// Szyldy na budynkach: kawałek nazwy z mapy → napis w grze.
-const SIGNS = [
-  ['św. Jadwigi', 'KOŚCIÓŁ'], ['Matki Bożej', 'KOŚCIÓŁ'], ['Wanda', 'C.H. WANDA'], ['Bushido', 'BUSHIDO'], ['Lidl', 'LIDL'],
-  ['Aldi', 'ALDI'], ['Netto', 'NETTO'], ['Biedronka', 'BIEDRONKA'], ['Auchan', 'AUCHAN'], ['Action', 'ACTION'], ['Bingo', 'BINGO'],
-  ['Shell', 'SHELL'], ['Żabka', 'ŻABKA'], ['Młodzieżowy Dom', 'MDK'], ['Opieki Zdrowotnej', 'PRZYCHODNIA'], ['numer 11 imienia Maks', 'SZKOŁA 11'],
-  ['Pizza', 'PIZZA'], ['Żłobek', 'ŻŁOBEK'],
-  ['Świętego Józefa', 'FRANCISZKANIE'], ['Klasztor', 'KLASZTOR'], ['Katolicki Kościół', 'KOŚCIÓŁ'], ['Kaufland', 'KAUFLAND'],
-  ['Domus', 'DOMUS'], ['TAURON', 'TAURON'], ['Straż Miejska', 'STRAŻ MIEJSKA'], ['NZOZ', 'PRZYCHODNIA'], ['AMIC', 'AMIC'],
-  ['Ratusz', 'RATUSZ'], ['Bazylika', 'BAZYLIKA'], ['Focus Park', 'FOCUS PARK'], ['Rybnik Plaza', 'RYBNIK PLAZA'], ['Hermes', 'HERMES'],
-  ['Teatr Ziemi', 'TEATR'], ['Biblioteka Publiczna', 'BIBLIOTEKA'], ['Zamek w Rybniku', 'ZAMEK'], ['Dworzec kolejowy', 'DWORZEC PKP'],
-  ['Miejska Policji', 'POLICJA'], ['Straży Pożarnej', 'STRAŻ POŻARNA'], ['Sąd Okręgowy', 'SĄD'], ['Urząd Miasta', 'URZĄD MIASTA'],
-  ['Hotel Rynkowy', 'HOTEL'], ['K1', 'K1'], ['Kościół', 'KOŚCIÓŁ'], ['Okrąglak', 'OKRĄGLAK'], ['MOSIR', 'MOSIR'], ['Parowozownia', 'PAROWOZOWNIA'],
-  ['Politechnika', 'POLITECHNIKA'], ['Ubezpieczeń', 'ZUS'], ['Starostwo', 'STAROSTWO'], ['Pekao', 'BANK PEKAO'], ['mBank', 'MBANK'],
-  ['Centrum Medyczne', 'PRZYCHODNIA'], ['Kebab', 'KEBAB'], ['MOL', 'MOL'], ['KFC', 'KFC'], ['Cukiernia', 'CUKIERNIA'], ['ATMax', 'MEBLE'],
-];
-// Tu nazwę ma cały teren, więc szyld dostaje największy budynek w środku.
-const AREA_SIGNS = [
-  ['Sportowego numer 10', 'SZKOŁA 10'], ['Zespół Szkół numer 3', 'SZKOŁA'], ['Przedszkole', 'PRZEDSZKOLE'], ['numer 34 imienia', 'SZKOŁA 34'],
-  ['I Liceum', 'I LICEUM'], ['numer 1 imienia Janusza', 'SZKOŁA 1'], ['numer 9 imienia Adama', 'SZKOŁA 9'], ['Mechaniczno', 'MECHANIK'],
-  ['Technicznych', 'TYGIEL'], ['Urszulańskich', 'URSZULANKI'], ['Szkoła Muzyczna', 'SZKOŁA MUZYCZNA'],
-];
-
-const labelOf = (list, name = '') => list.find(([part]) => name.includes(part))?.[1];
-const round = (v) => Math.round(v * 10) / 10;
-const toMeters = (p) => [
-  (p.lon - CENTER.lon) * 111320 * Math.cos((CENTER.lat * Math.PI) / 180),
-  (CENTER.lat - p.lat) * 111195,
-];
-const flat = (points) => points.flatMap(([x, z]) => [round(x), round(z)]);
-const edgesOf = (ring) => ring.map((a, i) => [a, ring[(i + 1) % ring.length]]);
 const wallEdges = edgesOf(WALL);
-
-function distanceToEdges(x, z, edges) {
-  let best = Infinity;
-  for (const [a, b] of edges) {
-    const c = closestOnSegment(x, z, a[0], a[1], b[0], b[1]);
-    best = Math.min(best, Math.hypot(x - c.x, z - c.z));
-  }
-  return best;
-}
-
-// Zamknięty kształt bez powtórzonego ostatniego punktu, zawsze w tym samym kierunku.
-function ringOf(way) {
-  const ring = way.geometry.map(toMeters).slice(0, -1);
-  return signedArea(ring) < 0 ? ring.reverse() : ring;
-}
-
-const SHOPS = ['retail', 'supermarket', 'commercial', 'kiosk'];
-const SMALL = ['outbuilding', 'shed', 'roof', 'service', 'farm_auxiliary', 'ruins'];
+const clip = (points) => clipLine(points, wallEdges, (x, z) => insidePolygon(x, z, WALL));
 const MARKET = [1467, 441]; // środek Rynku
-const HOMES = ['house', 'detached', 'semidetached_house'];
-const centerOf = (ring) => [0, 1].map((k) => ring.reduce((sum, p) => sum + p[k], 0) / ring.length);
-
-// Rodzaj budynku: od niego zależy, jakie ma ściany i dach (src/marokoFacades.js).
-function kindOf(tags, area) {
-  const kind = tags.building;
-  if (kind === 'church') return 'plain';
-  if (kind === 'garage' || kind === 'garages') return 'garage';
-  if (SMALL.includes(kind) || area < 45) return 'plain';
-  if (SHOPS.includes(kind) || tags.shop) return 'shop';
-  const tall = Number(tags.height) > 10 || Number(tags['building:levels']) > 3;
-  return !tall && (HOMES.includes(kind) || area < 260) ? 'house' : 'block';
-}
-
-// Wysokość: ze zdjęć lub z mapy, a gdy jej tam nie ma, zgadujemy po rodzaju i wielkości budynku.
-function heightOf(tags, area, kind, floors) {
-  if (tags.height === '40') return 33.5; // na mapie wpisano 40 m, ale te bloki mają 11 pięter
-  if (Number(tags.height) > 0) return Number(tags.height);
-  const levels = floors ?? Number(tags['building:levels']);
-  if (levels > 0) return levels * 3 + 0.5;
-  if (tags.building === 'church') return 16;
-  if (kind === 'garage' || kind === 'plain') return 3;
-  if (kind === 'shop' || tags.building === 'kindergarten') return 6;
-  if (tags.building === 'school') return 9.5;
-  return kind === 'block' && ['apartments', 'residential'].includes(tags.building) ? 12.5 : 6.5;
-}
 
 // Stare centrum dookoła Rynku: domy z adresem, o których mapa nic więcej nie mówi, to zwykle kamienice na 3 piętra.
 function tenement(tags, center, area) {
   const unknown = tags.building === 'yes' && tags['addr:housenumber'] && !tags.name && !tags.height && !tags['building:levels'];
   return unknown && area > 90 && area < 450 && Math.hypot(center[0] - MARKET[0], center[1] - MARKET[1]) < 400;
-}
-
-// Zostawia tylko te kawałki ulicy, które są w środku muru.
-function clipLine(points) {
-  const pieces = [];
-  let piece = null;
-  for (let i = 1; i < points.length; i++) {
-    const [a, b] = [points[i - 1], points[i]];
-    const cuts = [0, 1];
-    for (const [c, d] of wallEdges) {
-      const cross = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
-      if (Math.abs(cross) < 1e-9) continue;
-      const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / cross;
-      const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / cross;
-      if (t > 0 && t < 1 && u >= 0 && u <= 1) cuts.push(t);
-    }
-    cuts.sort((p, q) => p - q);
-    const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    for (let k = 1; k < cuts.length; k++) {
-      const middle = at((cuts[k - 1] + cuts[k]) / 2);
-      if (!insidePolygon(middle[0], middle[1], WALL)) { piece = null; continue; }
-      if (!piece) pieces.push(piece = [at(cuts[k - 1])]);
-      piece.push(at(cuts[k]));
-    }
-  }
-  return pieces;
 }
 
 // Drzewa w lasach (gęsto) i parkach (rzadko), z dala od ulic i budynków. Zawsze w tych samych miejscach.
@@ -205,13 +100,13 @@ const roads = ways.filter((w) => ROAD_WIDTHS[w.tags.highway] && !w.tags.tunnel).
   const type = PATHS.includes(kind) ? 'path' : kind === 'service' ? 'service' : 'road';
   const lined = MAIN.includes(kind) && w.tags.oneway !== 'yes' && !w.tags.junction; // przerywana linia na środku
   const oneway = w.tags.oneway === 'yes' || w.tags.junction === 'roundabout'; // auta jadą tylko w kolejności punktów
-  return clipLine(w.geometry.map(toMeters)).map((points) => ({ type, width: ROAD_WIDTHS[kind], lined, oneway, name: type !== 'path' && w.tags.name, points }));
+  return clip(w.geometry.map(toMeters)).map((points) => ({ type, width: ROAD_WIDTHS[kind], lined, oneway, name: type !== 'path' && w.tags.name, points }));
 });
 const parkings = ways.filter((w) => w.tags.amenity === 'parking' && w.geometry.length > 3).map(ringOf).filter(inWall);
 
 const squares = ways.filter((w) => w.tags.highway === 'pedestrian' && w.tags.area === 'yes' && w.geometry.length > 3).map(ringOf).filter(inWall); // place, np. Rynek
 
-const tracks = ways.filter((w) => w.tags.leisure === 'track' && w.tags.sport === 'cycling').flatMap((w) => clipLine(w.geometry.map(toMeters))); // pumptrack
+const tracks = ways.filter((w) => w.tags.leisure === 'track' && w.tags.sport === 'cycling').flatMap((w) => clip(w.geometry.map(toMeters))); // pumptrack
 
 const lines = [
   ...buildings.flatMap((b) => edgesOf(b.ring)), ...[...parkings, ...squares].flatMap(edgesOf),

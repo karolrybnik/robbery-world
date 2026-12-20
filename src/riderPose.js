@@ -23,11 +23,12 @@ export function ridePose({ ecross, look }, s) {
   };
   if (!ecross) {
     const deck = 0.238 + BODY.ankle;
+    const rise = (p) => [p[0], p[1] + 0.5 * s.stand, p[2]]; // stanie w powietrzu: odrywamy się od podestu
     return {
       ...common,
-      hips: mix([0, 1.06, 0.12], [0, 1.1, 0], s.leg),
-      lean: 0.14,
-      feet: [[-0.07, deck, -0.1], mix([0.07, deck, 0.2], [-0.22, 0.74, -0.64], s.leg)], // noga za ramę
+      hips: rise(mix([0, 1.06, 0.12], [0, 1.1, 0], s.leg)),
+      lean: 0.14 * (1 - s.stand),
+      feet: [[-0.07, deck, -0.1], mix([0.07, deck, 0.2], [-0.22, 0.74, -0.64], s.leg)].map(rise), // noga za ramę
     };
   }
   const peg = look.rear + 0.05 + BODY.ankle;

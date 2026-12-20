@@ -20,6 +20,10 @@ const KEY_MAP = {
   KeyQ: 'noHands', // trzymane w czasie wheelie na e-crossie: bez rąk
   KeyR: 'stand', // ...stanie na siedzeniu
   KeyC: 'clock', // ...12 o'clock, motocykl w pionie
+  ArrowUp: 'flipFront', // trzymane w powietrzu: salto do przodu (Q i R działają tam też)
+  ArrowDown: 'flipBack', // ...salto do tyłu
+  ArrowLeft: 'spinLeft', // ...obrót w lewo
+  ArrowRight: 'spinRight', // ...obrót w prawo
 };
 
 const BROWSER_KEYS = ['F3', 'F4', 'F6', 'F7', 'F10'];
@@ -30,7 +34,7 @@ function releaseAllKeys(keys) {
 
 export function createInput(canvas, overlay) {
   const state = {
-    keys: { forward: false, back: false, left: false, right: false, jump: false, run: false, rob: false, surrender: false, steal: false, wheelie: false, oneHand: false, leg: false, noHands: false, stand: false, clock: false },
+    keys: { forward: false, back: false, left: false, right: false, jump: false, run: false, rob: false, surrender: false, steal: false, wheelie: false, oneHand: false, leg: false, noHands: false, stand: false, clock: false, flipFront: false, flipBack: false, spinLeft: false, spinRight: false },
     yaw: 0,
     pitch: 0,
     locked: false, // true = myszka "złapana" przez grę, gramy
@@ -43,6 +47,8 @@ export function createInput(canvas, overlay) {
     mapPressed: false, // M: otwórz mapę (jednorazowo)
     rideMapPressed: false, // N: mapa w czasie jazdy hulajnogą (jednorazowo)
     trackPressed: false, // Shift + J: tor do jazdy hulajnogą, wejście i wyjście (jednorazowo)
+    rampPressed: false, // Shift + K: wielka rampa, wejście i wyjście (jednorazowo)
+    botsPressed: false, // Shift + B: boty w Escooter Life (jednorazowo)
     viewPressed: false, // V: widok z oczu albo z trzeciej osoby w Escooter Life (jednorazowo)
     talkPressed: false, // O: pogadaj z Lucią (jednorazowo)
     consolePressed: false, // ~: okienko komend w sandboxie (jednorazowo)
@@ -78,6 +84,8 @@ export function createInput(canvas, overlay) {
       if (e.code === 'KeyM') state.mapPressed = true;
       if (e.code === 'KeyN') state.rideMapPressed = true;
       if (e.code === 'KeyJ' && e.shiftKey) state.trackPressed = true;
+      if (e.code === 'KeyK' && e.shiftKey) state.rampPressed = true;
+      if (e.code === 'KeyB' && e.shiftKey) state.botsPressed = true;
       if (e.code === 'KeyV') state.viewPressed = true;
       if (e.code === 'KeyO') state.talkPressed = true;
       if (e.code === 'ArrowUp') state.phonePressed = true; // telefon
@@ -153,6 +161,8 @@ export function createInput(canvas, overlay) {
     state.mapPressed = false;
     state.rideMapPressed = false;
     state.trackPressed = false;
+    state.rampPressed = false;
+    state.botsPressed = false;
     state.viewPressed = false;
     state.talkPressed = false;
     state.phonePressed = false;

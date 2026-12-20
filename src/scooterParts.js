@@ -19,11 +19,15 @@ export function mergeParts(parent) {
   const byMaterial = new Map();
   for (const part of parent.children.filter((child) => child.isMesh)) {
     part.updateMatrix();
+    if (part.matrix.determinant() < 0) continue; // lustrzane odbicie po sklejeniu byłoby wywrócone na lewą stronę
     if (!byMaterial.has(part.material)) byMaterial.set(part.material, []);
     byMaterial.get(part.material).push(part.geometry.applyMatrix4(part.matrix));
     parent.remove(part);
   }
-  for (const [material, geometries] of byMaterial) addPart(parent, mergeGeometries(geometries), material, 0, 0, 0);
+  for (const [material, geometries] of byMaterial) {
+    const mixed = geometries.some((g) => g.index) && geometries.some((g) => !g.index); // takich sklejanie nie umie połączyć
+    addPart(parent, mergeGeometries(mixed ? geometries.map((g) => (g.index ? g.toNonIndexed() : g)) : geometries), material, 0, 0, 0);
+  }
 }
 
 function canvasTexture(canvas) {

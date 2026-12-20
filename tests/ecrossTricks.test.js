@@ -20,7 +20,7 @@ const wheelie = (model) => play(stepTricks(at(12, model), { wheelie: true }, DT,
 
 test('na e-crossie nie ma nogi za ramę, a na hulajnodze nie ma tricków e-crossa', () => {
   assert.ok(!('leg' in trickKeys(SCOOTERS.lightbeex, ALL)));
-  assert.deepEqual(trickKeys(SCOOTERS.t10, ALL), { leg: true });
+  assert.deepEqual(trickKeys(SCOOTERS.t10, ALL), { leg: true, hop: true });
   const scooter = play(wheelie('t10'), 1, (s) => ({ ...balance(s), ...trickKeys(SCOOTERS.t10, ALL) }));
   assert.deepEqual([scooter.leg, scooter.bounce, scooter.noHands, scooter.stand, scooter.clock, scooter.hop], [1, 0, 0, 0, 0, 0]);
 });

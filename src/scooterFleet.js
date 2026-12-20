@@ -15,6 +15,12 @@ export function createFleet() {
   })];
 }
 
+// Modele na listy do wyboru (studio, klatka 18A): osobno e-crossy i hulajnogi, po kolei według nazwy.
+export function groupModels(models) {
+  const sorted = [...models].sort((a, b) => SCOOTERS[a].name.localeCompare(SCOOTERS[b].name));
+  return { ecross: sorted.filter((m) => SCOOTERS[m].ecross), scooter: sorted.filter((m) => !SCOOTERS[m].ecross) };
+}
+
 // Na którą hulajnogę można teraz wsiąść: numer najbliższej albo -1.
 export function reachable(player, fleet) {
   const far = (s) => Math.hypot(player.x - s.x, player.z - s.z);

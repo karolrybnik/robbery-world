@@ -22,7 +22,7 @@ test('między zakrętami są długie proste, a łuki są gładkie i na siebie ni
 
 test('tor leży poza miastem, a start jest na jego środku', () => {
   const map = JSON.parse(readFileSync('assets/maps/maroko-nowiny.json', 'utf8'));
-  for (const [x, z] of line) assert.ok(!insidePolygon(x, z, toPoints(map.wall)) && Math.abs(x) < 5000 && Math.abs(z) < 5000);
+  for (const [x, z] of line) assert.ok(!insidePolygon(x, z, toPoints(map.wall)) && Math.abs(x) < 20000 && Math.abs(z) < 20000);
   assert.ok(Math.min(...toPoints(map.wall).map((p) => p[0])) - Math.max(...line.map((p) => p[0])) > 600, 'z toru nie widać miasta');
   assert.ok(distanceToLine(START.x, START.z, line) < 0.01);
 });

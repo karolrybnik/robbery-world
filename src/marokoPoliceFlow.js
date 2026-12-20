@@ -1,5 +1,7 @@
 // Policja w Escooter Life na ekranie: radiowozy z kogutami, syrena i napisy. Liczby są w marokoPolice.js.
 import { createPoliceCarModel, updatePoliceCarModel } from './policeCarModel.js';
+import { groundAt } from './pumptrack.js';
+import { toss } from './knock.js';
 import { distanceVolume } from './sounds.js';
 import { POLICE, createPolice, isChasing, offenceOf, policeText, stepPolice } from './marokoPolice.js';
 
@@ -27,6 +29,10 @@ export function createPoliceFlow(scene, { walls, audio }) {
   }
 
   return {
+    say(text) { // napis na środku ekranu
+      message.textContent = text;
+      newsLeft = NEWS_TIME;
+    },
     get holding() { return police.hold > 0; }, // policjant wypisuje mandat, gracz stoi
     get units() { return police.units; }, // radiowozy poza zwykłym ruchem
 
@@ -38,10 +44,11 @@ export function createPoliceFlow(scene, { walls, audio }) {
     },
 
     // Jedna klatka. Zwraca { life, caught }: ruch uliczny po zmianach i czy właśnie nas złapali.
-    update(life, player, scooter, riding, dt) {
+    // crime = za co jeszcze mogą nas gonić (strzelanie).
+    update(life, player, scooter, riding, dt, crime = '') {
       time += dt;
       const speed = riding ? Math.abs(scooter.speed) * scooter.boost : 0;
-      const step = stepPolice(police, life, { player, speed, offence: riding ? offenceOf(scooter) : '' }, dt, walls);
+      const step = stepPolice(police, life, { player, speed, offence: crime || (riding ? offenceOf(scooter) : '') }, dt, walls);
       police = step.police;
       news(step.event);
       newsLeft = Math.max(0, newsLeft - dt);
@@ -51,6 +58,9 @@ export function createPoliceFlow(scene, { walls, audio }) {
         if (!models.has(car.id)) models.set(car.id, createPoliceCarModel(scene));
         models.get(car.id).group.visible = true;
         updatePoliceCarModel(models.get(car.id), car, time, chasing && police.units.includes(car));
+        const { y, roll } = toss(car); // wyrzucony wybuchem
+        models.get(car.id).group.position.y = groundAt(car.x, car.z) + y;
+        models.get(car.id).group.rotation.z = roll;
       }
       return { life: step.life, caught: step.event === 'caught' };
     },

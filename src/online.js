@@ -1,4 +1,6 @@
 // Połączenie z serwerem gry (przeglądarka): wejście z nickiem, wysyłanie swojego miejsca i lista innych graczy.
+import { sampleAt } from './netState.js';
+
 export const SEND_EVERY = 0.1; // sekundy: 10 razy na sekundę
 const STILL_HERE = 5; // gdy nic się nie zmienia, co tyle sekund dajemy znać, że dalej gramy
 const RETRY = 3; // po zerwaniu łączymy się znowu co tyle sekund
@@ -19,9 +21,11 @@ const clock = () => performance.now() / 1000;
 export function joinGame({ address, nick, outfit, Socket = WebSocket, now = clock }) {
   const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), (v) => v.toString(36)).join('-'); // po nim serwer pozna nas po zerwaniu internetu
   const players = new Map(); // numer gracza → { nick, outfit, setups, samples }
-  const online = { nick, players, connected: false, problem: null, publish, setOutfit, setSetup };
+  const online = { nick, players, connected: false, problem: null, publish, setOutfit, setSetup, hit, takeEvents, seen };
   const setups = {}; // nasze hulajnogi przerobione w studiu: model → ustawienia
   const waiting = new Map(); // zmiany wyglądu do wysłania. Przeciąganie po kolorach daje ich dziesiątki na sekundę, a serwerowi wystarczy ostatnia
+  const shots = new Map(); // numer gracza → obrażenia do wysłania (karabin strzela szybciej, niż wysyłamy)
+  let events = []; // co nam zrobili inni: { type: 'hit', nick, damage }
   let socket = null;
   let latest = null;
   let sent = { text: '', time: 0 };
@@ -40,7 +44,25 @@ export function joinGame({ address, nick, outfit, Socket = WebSocket, now = cloc
     waiting.set(model, { type: 'setup', model, setup });
   }
 
+  const send = (message) => { if (online.connected) socket.send(JSON.stringify(message)); };
+  function hit(n, damage) {
+    shots.set(n, (shots.get(n) ?? 0) + damage);
+  }
+  function takeEvents() {
+    const taken = events;
+    events = [];
+    return taken;
+  }
+  // Gdzie są teraz inni gracze (do celowania).
+  function seen() {
+    return [...players].filter(([, p]) => p.samples.length).map(([n, { samples }]) => {
+      const { x, y, z, riding, scooter } = sampleAt(samples, now());
+      return { id: n, x, z, y: riding ? scooter.hop : y };
+    });
+  }
+
   function receive(message) {
+    if (message.type === 'hit') events = [...events.slice(-20), message];
     const player = players.get(message.n);
     if (message.type === 'in') add(message.player);
     if (message.type === 'out') players.delete(message.n);
@@ -100,6 +122,11 @@ export function joinGame({ address, nick, outfit, Socket = WebSocket, now = cloc
     if (change) {
       waiting.delete(change[0]);
       socket.send(JSON.stringify(change[1]));
+    }
+    const [shot] = shots; // trafienia jednej osoby naraz
+    if (shot) {
+      shots.delete(shot[0]);
+      send({ type: 'hit', n: shot[0], damage: shot[1] });
     }
     const text = JSON.stringify({ type: 'state', state: latest });
     if (text === sent.text && now() - sent.time < STILL_HERE) return;

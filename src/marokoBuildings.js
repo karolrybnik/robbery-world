@@ -7,6 +7,8 @@ import { signedArea, toPoints } from './marokoMap.js';
 import { bothSidesLit, createBatch, flatShape, trianglesOf, wallPiece } from './batch.js';
 import { PHOTOS, edgesOf, facadePieces, frontEdge, lengthOf } from './marokoFacades.js';
 import { dressOrzepowicka18 } from './orzepowicka18Model.js';
+import { buildPraktiker } from './praktikerModel.js';
+import { buildTruck } from './truckModel.js';
 import { gableRoof, splitAtRidge, wallsUnderRoof, widen } from './marokoRoofs.js';
 
 // Gdy nie wiemy, jaki kolor ma budynek naprawdę, dostaje jeden z tych.
@@ -15,6 +17,10 @@ const HOUSE_COLORS = ['#f0ebdf', '#ecd9a8', '#e0cdb0', '#e9e2d2', '#d8d3c8', '#e
 const ROOF_TINTS = ['#ffffff', '#e0b8a8', '#b98f84', '#8d7068', '#f2d3c2']; // dachówki jaśniejsze i ciemniejsze
 const SIGN_COLORS = ['#1d3557', '#ffffff'];
 const EAVES = 0.45; // o tyle metrów dach wystaje za ścianę
+
+// Materiały są wspólne dla wszystkich kwadratów miasta, więc robimy każdy tylko raz.
+const looks = {};
+const once = (name, make) => (looks[name] ??= make());
 
 // Na obrazkach ścian tynk jest jaskrawozielony. Karta graficzna zamienia tę zieleń na kolor budynku,
 // a okna, drzwi i balkony zostawia takie, jakie są.
@@ -44,6 +50,7 @@ function addSign(scene, building, ring) {
   const normal = { x: (b[1] - a[1]) / length, z: -(b[0] - a[0]) / length };
   sign.position.set((a[0] + b[0]) / 2 + normal.x * 0.1, Math.min(h - 1.1, 4.9), (a[1] + b[1]) / 2 + normal.z * 0.1);
   sign.rotation.y = Math.atan2(normal.x, normal.z);
+  sign.userData.own = true; // ma własny obrazek, który znika razem z nim
   scene.add(sign);
 }
 
@@ -88,7 +95,16 @@ export function buildBuildings(scene, map) {
   const tiles = createBatch();
   const flatRoofs = createBatch(); // czarna papa
   const greenRoofs = createBatch(); // dach z roślinami (żłobek)
-  map.buildings.forEach((b, i) => {
+  map.buildings.forEach((b, k) => {
+    if (b.closed) { // Praktiker ma własne ściany, bo da się do niego wejść
+      buildPraktiker(scene, b);
+      return;
+    }
+    if (b.truck) { // tajna ciężarówka zamiast szarego klocka
+      buildTruck(scene);
+      return;
+    }
+    const i = b.i ?? k;
     const ring = toPoints(b.p);
     const palette = b.k === 'house' ? HOUSE_COLORS : BLOCK_COLORS;
     const color = b.c ?? palette[(i * 7) % palette.length];
@@ -102,9 +118,9 @@ export function buildBuildings(scene, map) {
     if (b.sign) addSign(scene, b, ring);
     if (b.design) dressOrzepowicka18(scene, b, ring);
   });
-  for (const [name, batch] of Object.entries(facades)) batch.addTo(scene, name === 'rynek' ? texturedMaterial(name, 1, 1) : paintedMaterial(name), { shadow: true });
-  gables.addTo(scene, bothSidesLit(paintedMaterial('blok_okna')), { shadow: true });
-  tiles.addTo(scene, bothSidesLit(texturedMaterial('dachowka', 1, 1)), { shadow: true });
-  greenRoofs.addTo(scene, texturedMaterial('trawnik', 1, 1, 0xd8c79a), { shadow: true });
-  flatRoofs.addTo(scene, texturedMaterial('asfalt', 1, 1), { shadow: true });
+  for (const [name, batch] of Object.entries(facades)) batch.addTo(scene, once(name, () => (name === 'rynek' ? texturedMaterial(name, 1, 1) : paintedMaterial(name))), { shadow: true });
+  gables.addTo(scene, once('gables', () => bothSidesLit(paintedMaterial('blok_okna'))), { shadow: true });
+  tiles.addTo(scene, once('tiles', () => bothSidesLit(texturedMaterial('dachowka', 1, 1))), { shadow: true });
+  greenRoofs.addTo(scene, once('greenRoofs', () => texturedMaterial('trawnik', 1, 1, 0xd8c79a)), { shadow: true });
+  flatRoofs.addTo(scene, once('flatRoofs', () => texturedMaterial('asfalt', 1, 1)), { shadow: true });
 }

@@ -525,6 +525,297 @@ body.in-studio :is(#switches, #online, #street, #hint, #crosshair, #trick, #want
   font-weight: bold;
 }
 
+/* Klatka Orzepowicka 18A: mapa, potem wybór pojazdu */
+.hall-black {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#hall:not(.ready) .hall-panel,
+#hall .hidden {
+  display: none;
+}
+
+.hall-panel {
+  position: fixed;
+  inset: 6vh max(4vw, calc(50vw - 560px));
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  border: 2px solid #facc15;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+}
+
+.hall-panel :is(h2, h3, p) {
+  margin: 0;
+  text-align: center;
+}
+
+.hall-panel h2 {
+  color: #facc15;
+  font-size: 34px;
+  letter-spacing: 0.06em;
+}
+
+.hall-panel h3 {
+  margin: 8px 0;
+  text-align: left;
+}
+
+.hall-info {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.hall-tip {
+  color: #cbd5e1;
+  font-size: 14px;
+}
+
+.hall-panel canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border-radius: 8px;
+  cursor: crosshair;
+}
+
+.hall-lists {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hall-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.hall-panel button {
+  padding: 12px 14px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #334155;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.hall-list button {
+  text-align: left;
+}
+
+.hall-list button:hover {
+  border-color: #facc15;
+}
+
+.hall-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hall-panel .hall-confirm {
+  padding: 14px 28px;
+  background: #16a34a;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.hall-panel .hall-confirm:disabled {
+  background: #475569;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* Tajna ciężarówka: klawiatura na kod, panele i broń w ręce */
+body.in-truck :is(#switches, #online, #street, #trick, #wanted, #gun),
+body.big-panel :is(#switches, #online, #hint, #gun),
+#gun.hidden,
+#truck .hidden {
+  display: none;
+}
+
+.truck-black {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.truck-pad,
+.truck-panel {
+  position: fixed;
+  z-index: 4;
+  border: 2px solid #22b8ff;
+  border-radius: 12px;
+  background: rgba(6, 12, 20, 0.95);
+  color: #fff;
+  box-shadow: 0 0 40px rgba(34, 184, 255, 0.35);
+}
+
+.truck-pad {
+  left: 50%;
+  top: 50%;
+  width: 270px;
+  padding: 18px;
+  transform: translate(-50%, -50%);
+}
+
+.truck-digits {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #052e16;
+  color: #4ade80;
+  font: bold 32px monospace;
+  letter-spacing: 8px;
+  text-align: center;
+}
+
+.truck-digits.bad {
+  background: #450a0a;
+  color: #f87171;
+  letter-spacing: 2px;
+}
+
+.truck-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+#truck button {
+  padding: 11px 12px;
+  border: 2px solid #334155;
+  border-radius: 8px;
+  background: #172033;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#truck button:hover {
+  border-color: #22b8ff;
+}
+
+#truck .truck-keys button {
+  padding: 14px 0;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+#truck button.on {
+  border-color: #4ade80;
+  background: #14532d;
+}
+
+#truck button.danger {
+  border-color: #facc15;
+  background: #b91c1c;
+  font-weight: bold;
+}
+
+.truck-panel {
+  inset: 5vh max(4vw, calc(50vw - 560px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+}
+
+.truck-title {
+  margin: 0;
+  color: #22b8ff;
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.truck-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.truck-groups h3 {
+  margin: 10px 0 6px;
+}
+
+.truck-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+#truck .truck-list button {
+  text-align: left;
+}
+
+.truck-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 2px solid #22b8ff;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
+  font-size: 18px;
+}
+
+.truck-slider {
+  padding: 5px 12px;
+  border: 2px solid #facc15;
+  border-radius: 8px;
+  background: #172033;
+  font-weight: bold;
+}
+
+.truck-slider input {
+  display: block;
+  width: 100%;
+  margin: 2px 0 0;
+  accent-color: #facc15;
+  cursor: pointer;
+}
+
+.truck-slider input[type='number'] {
+  display: inline-block;
+  width: 96px;
+  margin: 0 0 0 8px;
+  padding: 1px 6px;
+  border: 1px solid #facc15;
+  border-radius: 4px;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  cursor: text;
+}
+
+#gun {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 20px;
+  font-weight: bold;
+  pointer-events: none;
+}
+
 /* Nazwa ulicy, przy której stoimy */
 #street {
   position: fixed;

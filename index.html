@@ -40,7 +40,7 @@
       <button class="map-tab active" data-page="map">🗺️ Mapa</button>
       <button class="map-tab" data-page="missions">⭐ Misje</button>
       <button class="map-tab" data-page="commands">💻 Komendy</button>
-      <span class="map-help">🛴 Rybnik, Maroko-Nowiny, Smolna i Śródmieście · kółko myszy: przybliżanie · przeciągnij: przesuwanie</span>
+      <span class="map-help">🛴 Cały Rybnik · kółko myszy: przybliżanie · przeciągnij: przesuwanie</span>
       <button class="map-close">Zamknij ✕ (M)</button>
     </div>
     <div class="map-page"><canvas></canvas></div>
@@ -135,6 +135,48 @@
     <div class="studio-black"><p class="studio-title">STUDIO</p></div>
   </div>
 
+  <div id="hall">
+    <div class="hall-panel hall-places">
+      <h2>MIEJSCE</h2>
+      <p class="hall-info"></p>
+      <canvas></canvas>
+      <p class="hall-tip">Kółko myszy: przybliżanie · przeciągnij: przesuwanie</p>
+      <div class="hall-buttons">
+        <button class="hall-exit">Wyjdź z klatki</button>
+        <button class="hall-confirm" disabled>✔ Potwierdź</button>
+      </div>
+    </div>
+    <div class="hall-panel hall-rides hidden">
+      <h2>CZYM JEDZIESZ?</h2>
+      <p>Kliknij, a pojawisz się tam od razu na tym pojeździe</p>
+      <div class="hall-lists">
+        <h3>E-crossy</h3>
+        <div class="hall-list hall-ecross"></div>
+        <h3>Hulajnogi</h3>
+        <div class="hall-list hall-scooters"></div>
+      </div>
+      <div class="hall-buttons">
+        <button class="hall-exit">Wyjdź z klatki</button>
+        <button class="hall-back">← Zmień miejsce</button>
+      </div>
+    </div>
+    <div class="hall-black"></div>
+  </div>
+
+  <div id="truck">
+    <div class="truck-pad hidden">
+      <p class="truck-digits"></p>
+      <div class="truck-keys"></div>
+    </div>
+    <div class="truck-panel hidden">
+      <h2 class="truck-title"></h2>
+      <div class="truck-groups"></div>
+      <button class="truck-close">Zamknij (Esc)</button>
+    </div>
+    <div class="truck-black"></div>
+  </div>
+  <div id="gun" class="hidden"></div>
+
   <div id="fade"></div>
 
   <div id="loading" class="hidden">
@@ -209,23 +251,37 @@
         <li><b>40 innych hulajnóg</b> (Dualtron, KuKirin, Kaabo, Segway...) stoi przed blokiem Orzepowicka 18. Zobacz na mapie (M)</li>
         <li><b>3 e-crossy</b> (Sur-Ron Light Bee X, KuKirin X1, Yozma IN10) stoją na końcu tego samego rzędu. Jeździ się nimi tak jak hulajnogą</li>
         <li><b>STUDIO</b> w bloku Orzepowicka 18: wejdź w drzwi i przerób hulajnogę (3 kolory) albo e-crossa (6 kolorów), do tego naklejki, LED-y i VESC</li>
+        <li><b>18A · MAPA:</b> wejdź w drzwi klatki przy starcie, kliknij miejsce na mapie, Potwierdź i wybierz hulajnogę albo e-crossa. Od razu tam jesteś</li>
         <li><b>Moja postać</b> w studiu: kask albo włosy, ubrania, wzory, własny napis i dodatki. Całego siebie zobaczysz pod <b>V</b></li>
         <li><b>VESC</b> parę razy szybsza hulajnoga, a trzymane <b>S</b> na postoju = jazda tyłem</li>
         <li><b>Na hulajnodze</b> W gaz · S hamulec · A D skręt · M Single/Dual · N mapa</li>
         <li><b>Ctrl</b> wheelie (trzymaj W i stuknij Ctrl): za wysoko = lewy klik, za nisko = prawy klik</li>
         <li><b>F1 / F2</b> (trzymaj w czasie wheelie) jedna ręka / noga za ramę (tylko hulajnogi)</li>
-        <li><b>E-cross:</b> trzymaj <b>F2</b> podskakiwanie na siedzeniu · <b>Spacja</b> bunny hop (wyższy w czasie podskakiwania)</li>
+        <li><b>E-cross:</b> trzymaj <b>F2</b> podskakiwanie na siedzeniu · w czasie podskakiwania <b>Spacja</b> skacze wyżej</li>
         <li><b>E-cross w czasie wheelie</b> (trzymaj): <b>Q</b> bez rąk · <b>R</b> stanie na siedzeniu · <b>C</b> 12 o'clock z iskrami</li>
         <li><b>Shift + W</b> na hulajnodze: stoppie</li>
         <li><b>Uderzenie</b> w auto albo ścianę szybciej niż 15 km/h = wywrotka</li>
         <li><b>Policja</b> goni za jazdę na jednym kole i ponad 25 km/h. Schowaj się za budynkami, żeby ją zgubić</li>
         <li><b>1 2 3</b> włącz / wyłącz policję, przechodniów i auta (albo kliknij przyciski na górze)</li>
         <li><b>V</b> widok z oczu / z trzeciej osoby (widać całe ciało)</li>
+        <li><b>Shift + B</b> 30 botów na hulajnogach: włącz albo wyłącz</li>
+        <li><b>Shift + K</b> MEGA RAMPA: trzymaj W i skacz. Jeszcze raz Shift + K = wyjście</li>
+        <li><b>Spacja</b> na hulajnodze i e-crossie: podskok</li>
+        <li><b>Strzałki w powietrzu</b> (trzymaj) na MEGA RAMPIE: ↑ salto do przodu · ↓ backflip · ← → obrót. Puść przed lądowaniem, żeby stanąć na kołach. W mieście tylko lekko przechylają</li>
+        <li><b>R / Q w powietrzu</b> (trzymaj): stanie w powietrzu / bez rąk</li>
+        <li><b>Cały Rybnik:</b> można jechać do wszystkich 27 dzielnic. Na mapie kółko myszy w dół pokazuje całe miasto, a z klatki 18A można się teleportować, gdzie się chce</li>
+        <li><b>Opuszczony Praktiker</b> stoi na Żorskiej 16, na wschód od centrum (na mapie ma napis po przybliżeniu). Można wejść do środka, też hulajnogą</li>
+        <li><b>Tajna ciężarówka</b> stoi przy pumptracku na kampusie. Wejdziesz tylko z kodem (F przy drzwiach). W środku: panel zarządzania światem, latający motocykl, a na piętrze broń</li>
+        <li><b>Bóg</b> (przycisk w panelu ciężarówki): latasz w chmurach, <b>F</b> otwiera panel z 450 opcjami, <b>Spacja</b> i <b>Shift</b> to wyżej i niżej</li>
+        <li><b>Latanie</b> (motocykl w ciężarówce albo przełącznik w panelu): trzymaj <b>Spację</b>, żeby lecieć w górę, puść, żeby opaść. Na dachu też można stanąć</li>
+        <li><b>Broń</b> (z ciężarówki): lewy klik strzela · kółko myszy zmienia broń albo ją chowa</li>
+        <li><b>Skatepark</b> jest na kampusie obok pumptracka (przybliż mapę, żeby zobaczyć napis): czerwone rampy są duże, niebieskie średnie, zielone małe</li>
+        <li><b>`</b> (nad Tabem) komendy: wpisz <b>spawntrain</b> i Enter, a pociąg przyjedzie na najbliższą stację PKP (stacje są na mapie). Przy pociągu <b>F</b> = na dach, jeszcze raz F = na ziemię</li>
         <li><b>Shift + J</b> tor: długie proste i zakręty, bez policji i aut. Jeszcze raz Shift + J = wyjście</li>
         <li><b>M</b> mapa z nazwami ulic (pieszo)</li>
         <li><b>F5</b> powrót do menu</li>
       </ul>
-      <p>Mapa na podstawie Rybnika (Maroko-Nowiny, Smolna i Śródmieście): © współtwórcy <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Zdjęcie kamienic na Rynku: <a href="https://www.mapillary.com/app/?pKey=1119735648662753" target="_blank" rel="noopener">kietlak, Mapillary</a> (przerobione, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>)</p>
+      <p>Mapa na podstawie Rybnika: © współtwórcy <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Zdjęcie kamienic na Rynku: <a href="https://www.mapillary.com/app/?pKey=1119735648662753" target="_blank" rel="noopener">kietlak, Mapillary</a> (przerobione, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>)</p>
     </div>
   </div>
 

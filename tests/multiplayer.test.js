@@ -22,16 +22,16 @@ function guest(room, nick, id = `sekret-${nick}`) {
 }
 
 test('nick: długość, znaki i brzydkie słowa', () => {
-  for (const nick of ['Filip', 'Żółw_7', 'abc', 'Szybki-Turbo', ' Filip ']) assert.equal(nickProblem(nick), null, nick);
+  for (const nick of ['Turbo', 'Żółw_7', 'abc', 'Szybki-Turbo', ' Turbo ']) assert.equal(nickProblem(nick), null, nick);
   for (const nick of ['', 'ab', 'a'.repeat(15), 'Jan Nowak', '<b>hej</b>', 'Аdmin', null, 7, 'KurwA', 'ch_u_j', 'sh1t']) assert.ok(nickProblem(nick), String(nick));
-  assert.equal(nickKey(' FILIP'), nickKey('filip'));
+  assert.equal(nickKey(' TURBO'), nickKey('turbo'));
 });
 
 test('dwie osoby w grze nie mogą mieć tego samego nicku', () => {
   const room = createRoom();
-  const a = guest(room, 'Filip');
+  const a = guest(room, 'Turbo');
   assert.equal(a.last().type, 'welcome');
-  const b = guest(room, 'FILIP', 'inny-sekret');
+  const b = guest(room, 'TURBO', 'inny-sekret');
   assert.deepEqual([b.last().type, b.last().why], ['refused', 'taken']);
   assert.equal(room.size, 1);
   b.say({ type: 'join', nick: 'Kuba', id: 'inny-sekret' }); // może od razu spróbować innego
@@ -40,38 +40,38 @@ test('dwie osoby w grze nie mogą mieć tego samego nicku', () => {
 
 test('po wyjściu z gry nick jest od razu wolny', () => {
   const room = createRoom();
-  const a = guest(room, 'Filip');
+  const a = guest(room, 'Turbo');
   const b = guest(room, 'Kuba');
   room.leave(a.conn);
   assert.equal(b.last().type, 'out');
-  assert.equal(guest(room, 'Filip', 'ktos-nowy').last().type, 'welcome');
+  assert.equal(guest(room, 'Turbo', 'ktos-nowy').last().type, 'welcome');
 });
 
 test('nick zwalnia się też, gdy gracz zniknął bez pożegnania', () => {
   let time = 0;
   const room = createRoom(() => time);
-  const a = guest(room, 'Filip');
+  const a = guest(room, 'Turbo');
   time = SILENCE - 1;
-  assert.equal(guest(room, 'Filip', 'ktos-nowy').last().type, 'refused');
+  assert.equal(guest(room, 'Turbo', 'ktos-nowy').last().type, 'refused');
   time = SILENCE + 1;
-  assert.equal(guest(room, 'Filip', 'ktos-nowy').last().type, 'welcome');
+  assert.equal(guest(room, 'Turbo', 'ktos-nowy').last().type, 'welcome');
   assert.ok(a.conn.closed);
 });
 
 test('ten sam gracz po zerwaniu internetu wraca na swój nick', () => {
   const room = createRoom();
-  const a = guest(room, 'Filip', 'sekret-1234');
-  assert.equal(guest(room, 'Filip', 'sekret-1234').last().type, 'welcome');
+  const a = guest(room, 'Turbo', 'sekret-1234');
+  assert.equal(guest(room, 'Turbo', 'sekret-1234').last().type, 'welcome');
   assert.ok(a.conn.closed);
   assert.equal(room.size, 1);
 });
 
 test('gracze widzą siebie nawzajem, ale nie swoje sekrety', () => {
   const room = createRoom();
-  const a = guest(room, 'Filip');
+  const a = guest(room, 'Turbo');
   a.say({ type: 'state', state: me() });
   const b = guest(room, 'Kuba');
-  assert.equal(b.last().players[0].nick, 'Filip');
+  assert.equal(b.last().players[0].nick, 'Turbo');
   assert.equal(b.last().players[0].state.x, 1);
   assert.equal(a.last().player.nick, 'Kuba');
   b.say({ type: 'state', state: me({ yaw: 1 }) });
@@ -81,7 +81,7 @@ test('gracze widzą siebie nawzajem, ale nie swoje sekrety', () => {
 
 test('zepsute wiadomości nie psują gry, a brzydki napis na plecach znika', () => {
   const room = createRoom();
-  const a = guest(room, 'Filip');
+  const a = guest(room, 'Turbo');
   const b = guest(room, 'Kuba');
   const before = a.got.length;
   room.message(b.conn, 'to nie jest json');
@@ -95,7 +95,7 @@ test('zepsute wiadomości nie psują gry, a brzydki napis na plecach znika', () 
 test('kto zalewa serwer wiadomościami, zostaje rozłączony, a zwykła gra nie', () => {
   let time = 0;
   const room = createRoom(() => time);
-  const a = guest(room, 'Filip');
+  const a = guest(room, 'Turbo');
   for (let i = 0; i < 300; i++) {
     time += 0.1;
     a.say({ type: 'state', state: me() });
@@ -108,7 +108,7 @@ test('kto zalewa serwer wiadomościami, zostaje rozłączony, a zwykła gra nie'
 
 test('zerwane połączenie jednego gracza nie psuje gry innym', () => {
   const room = createRoom();
-  const a = guest(room, 'Filip');
+  const a = guest(room, 'Turbo');
   const b = guest(room, 'Kuba');
   const c = guest(room, 'Ola');
   a.conn.send = () => { throw new Error('zamknięte'); };
@@ -173,22 +173,22 @@ test('przeglądarka: wejście, zajęty nick, ruch i powrót po zerwaniu', async 
   const sockets = [];
   const Socket = socketFor(room, sockets);
   const join = (nick) => joinGame({ address: 'ws://test', nick, outfit: DEFAULT_OUTFIT, Socket });
-  const filip = await join('Filip');
-  await assert.rejects(join('filip'), { why: 'taken' });
+  const turbo = await join('Turbo');
+  await assert.rejects(join('turbo'), { why: 'taken' });
   const kuba = await join('Kuba');
-  assert.equal(filip.players.size, 1);
+  assert.equal(turbo.players.size, 1);
 
   kuba.publish(me());
   mock.timers.tick(100);
-  assert.equal([...filip.players.values()][0].samples[0].state.x, 1);
+  assert.equal([...turbo.players.values()][0].samples[0].state.x, 1);
 
   sockets.at(-1).close(); // Kubie zerwało internet
   assert.equal(kuba.connected, false);
-  assert.equal(filip.players.size, 0);
+  assert.equal(turbo.players.size, 0);
   mock.timers.tick(3000);
   await new Promise(setImmediate);
   assert.equal(kuba.connected, true);
-  assert.equal(filip.players.size, 1);
+  assert.equal(turbo.players.size, 1);
   mock.timers.reset();
 });
 
@@ -208,14 +208,14 @@ test('inni widzą hulajnogę ze studia: od razu, gdy wejdą później i po zerwa
   const sockets = [];
   const Socket = socketFor(room, sockets);
   const join = (nick) => joinGame({ address: 'ws://test', nick, outfit: DEFAULT_OUTFIT, Socket });
-  const seenBy = (online) => [...online.players.values()].find(({ nick }) => nick === 'Filip').setups.t10;
-  const filip = await join('Filip');
+  const seenBy = (online) => [...online.players.values()].find(({ nick }) => nick === 'Turbo').setups.t10;
+  const turbo = await join('Turbo');
   const kuba = await join('Kuba');
   const setup = { ...factorySetup(SCOOTERS.t10.look), stickStem: 'wolf' };
-  for (let i = 0; i < 500; i++) filip.setSetup('t10', { ...setup, body: i }); // przeciąganie po kolorach nie zalewa serwera
-  filip.setSetup('nie-ma-takiej', setup);
+  for (let i = 0; i < 500; i++) turbo.setSetup('t10', { ...setup, body: i }); // przeciąganie po kolorach nie zalewa serwera
+  turbo.setSetup('nie-ma-takiej', setup);
   mock.timers.tick(300);
-  assert.equal(filip.connected, true);
+  assert.equal(turbo.connected, true);
   assert.deepEqual(seenBy(kuba), { ...setup, body: 499 });
   assert.deepEqual(seenBy(await join('Ola')), { ...setup, body: 499 });
 

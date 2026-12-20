@@ -19,11 +19,11 @@ export const CLOCK = {
 };
 export const HOP = { speed: 3.3, bounced: 4.7, gravity: 9.8, minSpeed: 2 }; // speed = siła odbicia (m/s), bounced = z podskakiwania
 
-export const noEcrossTrick = () => ({ bounce: 0, beat: 0, noHands: 0, stand: 0, clock: 0, clockHeld: false, hop: 0, hopSpeed: 0, highHop: false, hopReady: true });
+export const noEcrossTrick = () => ({ bounce: 0, beat: 0, noHands: 0, stand: 0, clock: 0, clockHeld: false, hop: 0, hopSpeed: 0, highHop: false, hopReady: true, jump: false, climb: 0 }); // jump, climb = skok z górki (hillJump.js)
 
-// Które klawisze robią które tricki. Noga za ramę jest tylko na hulajnodze, reszta tylko na e-crossie.
+// Które klawisze robią które tricki. Noga za ramę jest tylko na hulajnodze, reszta oprócz podskoku (spacja) tylko na e-crossie.
 export function trickKeys({ ecross }, keys) {
-  if (!ecross) return { leg: keys.leg };
+  if (!ecross) return { leg: keys.leg, hop: keys.jump };
   return { bounce: keys.leg, noHands: keys.noHands, stand: keys.stand, clock: keys.clock, hop: keys.jump };
 }
 
@@ -53,13 +53,14 @@ export function stepEcross(s, keys, dt) {
   const wheelie = s.trick === 'wheelie';
   const bouncing = keys.bounce && s.trick !== 'stoppie' && s.hop === 0 && s.speed > BOUNCE.minSpeed;
   const bounce = toward(s.bounce, bouncing ? 1 : 0, 4 * dt);
+  const air = s.hop > 0.1; // w powietrzu Q i R działają na wszystkim (airTricks.js)
   const clockHeld = Boolean(wheelie && keys.clock);
   const next = {
     ...s,
     bounce,
     beat: bounce > 0 ? s.beat + dt : 0,
-    noHands: toward(s.noHands, wheelie && keys.noHands ? 1 : 0, 4 * dt),
-    stand: toward(s.stand, wheelie && keys.stand ? 1 : 0, 2.5 * dt),
+    noHands: toward(s.noHands, (wheelie && keys.noHands) || (air && (keys.airNoHands || keys.airStand)) ? 1 : 0, (air ? 7 : 4) * dt),
+    stand: toward(s.stand, (wheelie && keys.stand) || (air && keys.airStand) ? 1 : 0, (air ? 6 : 2.5) * dt),
     clockHeld,
     clock: wheelie ? toward(s.clock, clockHeld ? 1 : 0, (clockHeld ? 3 : 1) * dt) : 0,
     hopReady: s.hopReady || !keys.hop,
@@ -68,7 +69,7 @@ export function stepEcross(s, keys, dt) {
     const highHop = s.bounce > 0.5;
     return { ...next, highHop, hopSpeed: highHop ? HOP.bounced : HOP.speed, hop: 0.001, hopReady: false };
   }
-  if (s.hop > 0) {
+  if (s.hop > 0 && !s.jump) {
     next.hopSpeed = s.hopSpeed - HOP.gravity * dt;
     next.hop = Math.max(0, s.hop + next.hopSpeed * dt);
     if (next.hop === 0) Object.assign(next, { hopSpeed: 0, highHop: false });
@@ -84,10 +85,11 @@ export const scraping = (s) => s.trick === 'wheelie' && s.clock > 0.5 && s.tilt 
 // Nazwy tricków, które teraz trwają (do napisu na ekranie).
 export function ecrossNames(s) {
   return [
-    s.hop > 0 && (s.highHop ? 'WYSOKI BUNNY HOP' : 'BUNNY HOP'),
+    s.jump && s.hop > 0.25 && (s.hop > 4 ? 'MEGA SKOK' : 'SKOK Z GÓRKI'),
+    s.hop > 0 && !s.jump && (s.highHop ? 'WYSOKI BUNNY HOP' : 'BUNNY HOP'),
     s.clock > 0.5 && s.clockHeld && "12 O'CLOCK",
-    s.noHands > 0.5 && 'BEZ RĄK',
-    s.stand > 0.5 && 'STANIE NA SIEDZENIU',
+    s.noHands > 0.5 && !(s.hop > 0 && s.stand > 0.5) && 'BEZ RĄK',
+    s.stand > 0.5 && (s.hop > 0 ? 'STANIE W POWIETRZU' : 'STANIE NA SIEDZENIU'),
     s.bounce > 0.5 && `PODSKOKI x${bounces(s)}`,
   ].filter(Boolean);
 }

@@ -1,5 +1,6 @@
 // Ruch na osiedlu w Escooter Life: auta jadą prawym pasem i hamują przed ludźmi, przechodnie spacerują chodnikami.
 // Są tylko w pobliżu gracza: kto zostanie daleko, pojawia się znowu bliżej. Same liczby, bez grafiki.
+import { rest } from './knock.js';
 import { advance, createNetwork, leadOf, pointAt, poseAt, startRoute } from './marokoRoutes.js';
 
 export const CARS = {
@@ -18,7 +19,7 @@ const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 // Losowe miejsce na trasie w odległości [od, do] od gracza, nie za blisko innych (apart metrów).
 function findRoute(network, center, [from, to], others, apart, axle, rng) {
-  const close = network.edges.filter((e) => {
+  const close = network.near(center, to).filter((e) => {
     const d = Math.hypot(e.from[0] - center.x, e.from[1] - center.z);
     return d >= from && d <= to;
   });
@@ -68,7 +69,7 @@ export function createLife(map, center, rng = Math.random) {
 }
 
 // Dwa punkty auta: przód i tył. Dzięki nim inne auta widzą je całe.
-function carEnds(car) {
+export function carEnds(car) {
   const [fx, fz] = [-Math.sin(car.heading) * 1.4, -Math.cos(car.heading) * 1.4];
   return [{ x: car.x + fx, z: car.z + fz }, { x: car.x - fx, z: car.z - fz }];
 }
@@ -143,10 +144,12 @@ export function stepLife(life, player, dt, others = []) {
   const people = [player, ...life.walkers, ...others.flatMap(carEnds)];
   const cars = life.cars.map((car) => {
     if (distance(car, player) > CARS.far) return { ...car, ...newCar(life.roads, player, CARS.spawn, life.cars, rng) };
+    if (car.down) return rest(car, dt); // trafione auto stoi
     return stepCar(car, life.roads, people, life.cars, dt, rng);
   });
   const walkers = life.walkers.map((w) => {
     if (distance(w, player) > WALKERS.far) return { ...(newWalker(life.paths, player, WALKERS.spawn, life.walkers, rng) ?? w), id: w.id };
+    if (w.down) return rest(w, dt);
     return stepWalkerNpc(w, life.paths, player, [...cars, ...others], dt, rng);
   });
   return { ...life, cars, walkers };

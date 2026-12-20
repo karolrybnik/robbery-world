@@ -81,8 +81,8 @@ export function readout(scooter) {
 
 const smooth = (from, to, dt) => from + (to - from) * Math.min(1, dt * 8);
 
-// Jeden krok jazdy. keys: forward = gaz, back = hamulec, left/right = skręt.
-export function stepScooter(scooter, keys, dt, walls) {
+// Jeden krok jazdy. keys: forward = gaz, back = hamulec, left/right = skręt. grip = przyczepność (na bandzie pumptracku większa niż 1).
+export function stepScooter(scooter, keys, dt, walls, grip = 1) {
   const speed = Math.abs(scooter.speed);
   const mode = modeOf(scooter);
   const boost = smooth(scooter.boost, mode.boost, dt / 4); // po zmianie trybu w czasie jazdy nie szarpie
@@ -92,7 +92,7 @@ export function stepScooter(scooter, keys, dt, walls) {
     maxReverse: scooter.vesc ? VESC.reverse / KMH : SCOOTER.maxReverse,
     brake: mode.brake,
     accel: mode.endAccel + (mode.startAccel - mode.endAccel) * Math.max(0, 1 - speed / mode.maxSpeed),
-    turnRate: Math.min(SCOOTER.turnRate, mode.sideGrip / Math.max(speed, 0.1)),
+    turnRate: Math.min(SCOOTER.turnRate, (mode.sideGrip * grip) / Math.max(speed, 0.1)),
   };
   const next = stepBike(scooter, keys, dt, [], spec);
   const spot = slide(scooter, (next.x - scooter.x) * boost, (next.z - scooter.z) * boost, walls, SCOOTER.radius);

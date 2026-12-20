@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { addPart, mergeParts } from './scooterParts.js';
 import { OWN } from './riderHands.js';
 import { scraping } from './ecrossTricks.js';
+import { groundAt } from './pumptrack.js';
 
 const SPARKS = 26;
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -29,7 +30,7 @@ export function createEcrossRider(scene, bike, { look }) {
     legs.visible = riding && !fromOutside && scooter.stand > 0.3;
     sparks.visible = riding && scraping(scooter);
     if (!sparks.visible) return;
-    sparks.position.set(scooter.x, 0, scooter.z);
+    sparks.position.set(scooter.x, groundAt(scooter.x, scooter.z), scooter.z);
     sparks.rotation.y = scooter.heading;
     bits.forEach((bit, i) => { // każda iskra leci łukiem do tyłu i zaczyna od nowa
       const age = (time * 2.6 + i * 0.618) % 1;

@@ -2,7 +2,7 @@
 // Leży na osobnej łące daleko za miastem, więc nie ma tam aut, ludzi ani policji.
 import { closestOnSegment, createWalls } from './marokoMap.js';
 
-const ORIGIN = [-4000, 0];
+const ORIGIN = [-9000, 0];
 export const TRACK = { width: 17, line: 6.8 }; // szerokość między barierami i gdzie są białe linie (metry od środka)
 
 // Zakręty po kolei: miejsce [x, z] i promień łuku. Między nimi są proste. Nowy zakręt = nowy wpis.
@@ -18,10 +18,10 @@ const unit = ([ax, az], [bx, bz]) => {
 };
 
 // Środek toru: punkty [x, z, numer zakrętu]. Ostatni łączy się z pierwszym.
-export function centerLine() {
-  return CORNERS.flatMap(({ at, radius }, i) => {
-    const before = unit(CORNERS.at(i - 1).at, at);
-    const after = unit(at, CORNERS[(i + 1) % CORNERS.length].at);
+export function centerLine(corners = CORNERS, origin = ORIGIN) {
+  return corners.flatMap(({ at, radius }, i) => {
+    const before = unit(corners.at(i - 1).at, at);
+    const after = unit(at, corners[(i + 1) % corners.length].at);
     const turn = Math.atan2(before[0] * after[1] - before[1] * after[0], before[0] * after[0] + before[1] * after[1]);
     const cut = radius * Math.tan(Math.abs(turn) / 2); // tyle metrów przed rogiem zaczyna się łuk
     const way = Math.sign(turn);
@@ -32,8 +32,8 @@ export function centerLine() {
       const angle = (turn * k) / steps;
       const [x, z] = [start[0] - middle[0], start[1] - middle[1]];
       return [
-        ORIGIN[0] + middle[0] + x * Math.cos(angle) - z * Math.sin(angle),
-        ORIGIN[1] + middle[1] + x * Math.sin(angle) + z * Math.cos(angle), i,
+        origin[0] + middle[0] + x * Math.cos(angle) - z * Math.sin(angle),
+        origin[1] + middle[1] + x * Math.sin(angle) + z * Math.cos(angle), i,
       ];
     });
   });
