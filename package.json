@@ -5,6 +5,13 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "wyslij-serwer": "wrangler deploy"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
   }
 }

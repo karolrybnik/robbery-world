@@ -23,6 +23,7 @@
   <div id="flash"></div>
   <div id="switches"></div>
   <div id="street" class="hidden"></div>
+  <div id="online" class="hidden"></div>
   <div id="message" class="hidden"></div>
   <div id="weapon"></div>
   <div id="loot" class="hidden"></div>
@@ -148,7 +149,8 @@
   <div id="menu">
     <h1>Robbery World</h1>
     <div class="menu-main">
-      <button class="menu-play">▶ Graj</button>
+      <!-- Ukryty celowo (20 grudnia 2026): na razie gramy tylko w Escooter Life. Powrót: usuń klasę hidden. -->
+      <button class="menu-play hidden">▶ Graj</button>
       <button class="menu-mode" data-mode="escooter">🛴 Escooter Life</button>
       <button class="menu-settings">⚙ Ustawienia</button>
     </div>
@@ -159,6 +161,15 @@
       <p class="menu-mode-info">Rób, co chcesz. Klawisz <b>~</b> otwiera komendy.</p>
       <button class="menu-back">← Wróć</button>
     </div>
+    <form class="menu-nick hidden">
+      <label for="nick">Twój nick w grze</label>
+      <input id="nick" maxlength="14" autocomplete="off" spellcheck="false" placeholder="np. SzybkiTurbo">
+      <p class="menu-mode-info">Zobaczą go inni gracze, więc nie wpisuj imienia i nazwiska.</p>
+      <p class="nick-note" role="status"></p>
+      <button class="nick-enter">🛴 Wchodzę</button>
+      <button type="button" class="nick-alone hidden">Gram sam</button>
+      <button type="button" class="menu-back">← Wróć</button>
+    </form>
     <p class="menu-note"></p>
     <p class="menu-tip">Sterowanie zobaczysz w każdej chwili pod <b>Esc</b></p>
   </div>

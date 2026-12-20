@@ -1,12 +1,16 @@
 # Robbery World: co już zrobiliśmy
 
-Stan na 19 grudnia 2026. Gra przechodzi wszystkie testy (463 testy).
+Stan na 19 grudnia 2026. Gra przechodzi wszystkie testy (519 testów).
 
 ## 📌 Na czym skończyliśmy (20 grudnia 2026)
 
 Ostatnio robiliśmy tryb **Escooter Life** (opis niżej). Na GitHubie i na stronie https://karolrybnik.github.io/robbery-world/ jest wszystko, co opisane niżej (wysłane 20 grudnia 2026).
 
-**Następny krok:** kolejna duża aktualizacja (temat jeszcze niewybrany).
+**Guzik ▶ Graj jest ukryty** (20 grudnia 2026, decyzja Filipa): z menu można wejść tylko do Escooter Life. Fabuła i Sandbox są dalej w kodzie, nic nie usunęliśmy. Żeby guzik wrócił, usuń klasę `hidden` przy `menu-play` w `index.html`.
+
+**Multiplayer w Escooter Life działa** (20 grudnia 2026, opis niżej w „Multiplayer”). Serwer jest już w internecie: https://escooter-life.karolrybnik.workers.dev (Cloudflare).
+
+**Następny krok:** zagrać z kolegą z innego domu (tego jeszcze nie sprawdzaliśmy) i wybrać, co dalej. Po każdej zmianie w `src/room.js` i plikach, których używa, trzeba wysłać na nowo także serwer (`npm run wyslij-serwer`), najlepiej przed grą.
 
 **20 grudnia 2026 doszło** (szczegóły niżej, w Escooter Life):
 - Trzy **e-crossy**: Sur-Ron Light Bee X, KuKirin X1 i Yozma IN10, z malowaniem w studiu.
@@ -45,9 +49,10 @@ Ostatnio robiliśmy tryb **Escooter Life** (opis niżej). Na GitHubie i na stron
 
 ## Jak uruchomić grę
 
-1. W folderze gry wpisz `npm start`.
-2. Otwórz w Chrome adres **http://localhost:8080**.
-3. Testy uruchamiasz komendą `npm test`.
+1. Tylko za pierwszym razem: w folderze gry wpisz `npm install` (pobiera `ws`, część serwera do multiplayera).
+2. Wpisz `npm start`.
+3. Otwórz w Chrome adres **http://localhost:8080**.
+4. Testy uruchamiasz komendą `npm test`.
 
 ## Sterowanie
 
@@ -72,11 +77,24 @@ Ostatnio robiliśmy tryb **Escooter Life** (opis niżej). Na GitHubie i na stron
 
 ## Menu i tryby gry
 
-- **Menu startowe:** Graj, 🛴 Escooter Life i Ustawienia (Ustawienia są jeszcze puste).
-- Po kliknięciu **Graj** wybierasz tryb:
+- **Menu startowe:** 🛴 Escooter Life i Ustawienia (Ustawienia są jeszcze puste). Guzik **Graj** jest na razie ukryty.
+- Po kliknięciu **Graj** (gdy znów będzie widoczny) wybierasz tryb:
   - **📖 Fabuła:** zaczyna się od intra (opis niżej).
   - **🧪 Sandbox:** budzisz się w łóżku w willi, a klawisz **~** otwiera okienko komend.
 - Zanim gra wystartuje, jest **ekran wczytywania** ze zdjęciami z gry.
+
+## 👥 Multiplayer (Escooter Life)
+
+- Po kliknięciu **Escooter Life** podajesz **nick**: 3-14 znaków, litery, cyfry, _ i -. Brzydkie słowa nie przechodzą. Gra pamięta ostatni nick.
+- Nick jest zajęty **tylko wtedy, gdy ktoś nim gra** (decyzja Filipa). Po zamknięciu karty od razu jest wolny. „Filip” i „FILIP” to ten sam nick. Gdy komuś zniknie internet bez zamknięcia karty, nick zwalnia się najpóźniej po 2,5 minuty.
+- Widać innych graczy: postać w ich stroju, hulajnogę z przeróbkami ze studia (kolory, naklejki, LED-y, VESC), tricki i **nick nad głową**. Swój nick widać pod **V**.
+- Na dole po lewej: nasz nick, liczba graczy i czy działa połączenie. Po zerwaniu gra sama łączy się znowu.
+- Gdy serwer nie odpowiada, pojawia się przycisk **Gram sam**.
+- **Próba:** `npm start`, potem gra w dwóch osobnych oknach Chrome (schowana karta się nie rusza).
+- **Czego nie ma:** wspólnych aut, przechodniów i policji (każdy ma swoje), zderzeń między graczami, czatu.
+- **Pliki:** zasady nicków `nick.js`, pokój na serwerze `room.js` (nie zna sieci, więc przyda się też w internecie), połączenie `online.js`, dane o ruchu `netState.js`, okienko `nickMenu.js`, rysowanie `multiplayer.js` i `nickTag.js`. Sieć podłącza `server.js`.
+- **Serwer w internecie (Cloudflare):** kod w `cloud/worker.js`, ustawienia w `wrangler.jsonc`, wysyłanie: `npm run wyslij-serwer`. Logowanie: `npx wrangler login`. Adres serwera jest w `INTERNET_SERVER` (`online.js`). Próba na komputerze: `npx wrangler dev`. Gdy wyskoczy błąd `UNABLE_TO_VERIFY_LEAF_SIGNATURE` (Norton sprawdza połączenia), najpierw wpisz w tym samym terminalu `$env:NODE_OPTIONS='--use-system-ca'`.
+- **Zabezpieczenia:** do serwera w internecie wpuszcza tylko nasza strona (`ORIGINS`), najwyżej 40 wiadomości na sekundę od jednej osoby (`FLOOD` w `room.js`), a kto w 10 s nie poda nicku, zostaje rozłączony.
 
 ## 🛴 Escooter Life
 

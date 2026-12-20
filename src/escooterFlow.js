@@ -24,6 +24,7 @@ import { dressHands } from './riderHands.js';
 import { loadOutfit, saveOutfit } from './outfit.js';
 import { chaseCamera } from './chaseCamera.js';
 import { createStudio } from './studioFlow.js';
+import { createMultiplayer } from './multiplayer.js';
 import { START, trackWalls } from './track.js';
 import { buildTrack } from './trackModel.js';
 
@@ -43,7 +44,8 @@ export function createEscooterLife({ renderer, input, audio }) {
     },
 
     // Od teraz zamiast miasta działa tylko ta mapa (powrót do menu: odświeżenie strony).
-    start() {
+    // online = połączenie z innymi graczami (online.js) albo null, gdy gramy sami.
+    start(online = null) {
       if (!map) {
         alert('Nie udało się wczytać mapy. Odśwież stronę (F5) i spróbuj jeszcze raz.');
         return;
@@ -68,6 +70,8 @@ export function createEscooterLife({ renderer, input, audio }) {
       const outfit = loadOutfit(storage); // strój wybrany w studiu
       dressHands(outfit); // rękawy i spodnie widziane z oczu
       const bodyModel = createBodyModel(scene, outfit); // całe ciało gracza, widać je z trzeciej osoby
+      const multiplayer = createMultiplayer(scene, online, bodyModel); // inni gracze i nicki
+      let ridden = false; // czy już na czymś jechaliśmy (wtedy inni widzą też naszą hulajnogę)
       let third = false; // V: widok z trzeciej osoby
       let chase = null; // gdzie była kamera w poprzedniej klatce
       const studio = createStudio({ // przerabianie hulajnóg i postaci w bloku Orzepowicka 18
@@ -76,10 +80,12 @@ export function createEscooterLife({ renderer, input, audio }) {
           bodyModel.dress(next);
           dressHands(next);
           saveOutfit(storage, next);
+          online?.setOutfit(next);
         },
         onChange: (model, setup) => {
           const i = fleet.findIndex((s) => s.model === model);
           scooterModels[i].setUp(setup);
+          online?.setSetup(model, setup);
           fleet[i] = { ...fleet[i], vesc: setup.vesc };
           if (i === current) scooter = fleet[i];
         },
@@ -255,6 +261,8 @@ export function createEscooterLife({ renderer, input, audio }) {
           camera.rotation.set(chase.pitch, chase.yaw, 0);
         }
         followSun(player);
+        ridden ||= riding;
+        multiplayer.update({ player, yaw: input.yaw, running: input.keys.run, riding, scooter: ridden ? scooter : null }, { camera: camera.position, third, time: clock.elapsedTime, dt });
         const view = studio.frame(dt, { scene, camera }); // w studiu rysujemy studio zamiast ulicy
         renderer.render(view.scene, view.camera);
       });

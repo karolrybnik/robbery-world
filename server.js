@@ -3,6 +3,8 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { createRoom } from './src/room.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 8080;
@@ -18,7 +20,7 @@ const TYPES = {
   '.mp3': 'audio/mpeg',
 };
 
-http
+const server = http
   .createServer(async (req, res) => {
     const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = path.join(root, urlPath === '/' ? 'index.html' : urlPath);
@@ -35,5 +37,15 @@ http
       res.writeHead(404);
       res.end('Nie znaleziono');
     }
-  })
-  .listen(port, () => console.log(`Gra działa: http://localhost:${port}`));
+  });
+
+// Multiplayer: wspólny pokój dla wszystkich, którzy otworzyli grę z tego komputera.
+const room = createRoom();
+new WebSocketServer({ server, path: '/ws', maxPayload: 8192 }).on('connection', (socket) => {
+  const conn = { send: (text) => socket.send(text), close: () => socket.close() };
+  socket.on('message', (data) => room.message(conn, data.toString()));
+  socket.on('close', () => room.leave(conn));
+  socket.on('error', (error) => console.warn('Błąd połączenia gracza:', error.message));
+});
+
+server.listen(port, () => console.log(`Gra działa: http://localhost:${port}`));

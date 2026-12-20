@@ -1,8 +1,9 @@
 // Menu startowe (Graj, Ustawienia) i budzenie się w łóżku.
 import { wakeUpPose } from './wakeUp.js';
 import { ESCOOTER_SLIDES } from './loading.js';
+import { createNickMenu } from './nickMenu.js';
 
-// loading = ekran wczytywania (po wyborze trybu; gra startuje, gdy wszystko gotowe). onPlay(mode) = start gry.
+// loading = ekran wczytywania (po wyborze trybu; gra startuje, gdy wszystko gotowe). onPlay(mode, online) = start gry (online = połączenie z innymi graczami albo null).
 export function createStartFlow({ input, onPlay, loading }) {
   const menu = document.getElementById('menu');
   const fade = document.getElementById('fade');
@@ -28,14 +29,22 @@ export function createStartFlow({ input, onPlay, loading }) {
     modes.classList.toggle('hidden', !on);
   };
   menu.querySelector('.menu-play').addEventListener('click', () => showModes(true));
-  menu.querySelector('.menu-back').addEventListener('click', () => showModes(false));
+  modes.querySelector('.menu-back').addEventListener('click', () => showModes(false));
+  function play(mode, online = null) {
+    menu.classList.add('hidden');
+    loading.show(() => {
+      onPlay(mode, online);
+      input.lock();
+    }, mode === 'escooter' ? ESCOOTER_SLIDES : undefined);
+  }
+  const nickMenu = createNickMenu(menu, { onReady: (online) => play('escooter', online), onBack: () => showModes(false) });
   for (const button of menu.querySelectorAll('.menu-mode')) {
+    const { mode } = button.dataset; // 'story', 'sandbox' albo 'escooter'
     button.addEventListener('click', () => {
-      menu.classList.add('hidden');
-      loading.show(() => {
-        onPlay(button.dataset.mode); // 'story', 'sandbox' albo 'escooter'
-        input.lock();
-      }, button.dataset.mode === 'escooter' ? ESCOOTER_SLIDES : undefined);
+      if (mode !== 'escooter') return play(mode);
+      main.classList.add('hidden');
+      note.textContent = '';
+      nickMenu.open(); // najpierw nick, potem gra
     });
   }
 

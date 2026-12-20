@@ -53,7 +53,7 @@ export function createRider(outfit) {
       part.shoe.position.set(...leg.end);
     });
   }
-  return { get body() { return body; }, dress, apply };
+  return { get body() { return body; }, get head() { return head; }, dress, apply };
 }
 
 // update(...) co klatkę ustawia ridera na pojeździe albo na ziemi.
@@ -93,6 +93,8 @@ export function createBodyModel(scene, outfit) {
 
   return {
     dress: rider.dress,
+    neckAt: (target) => rider.head.getWorldPosition(target), // gdzie jest szyja: nad nią wisi nick
+    leave() { scene.add(rider.body); }, // zsiada, zanim hulajnoga zniknie ze sceny
     update({ third, riding, player, scooter, bike, yaw, running, dt }) {
       const moved = last ? [player.x - last.x, player.z - last.z] : [0, 0];
       last = { x: player.x, z: player.z };

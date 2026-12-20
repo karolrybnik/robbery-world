@@ -85,6 +85,17 @@ export const factorySetup = ({ body, accent, stem, seat, fender, rims, light = n
   ledDeck: light, ledStem: null, ledWheels: null, ledBars: null,
   vesc: false,
 });
+
+// Przeróbki od innego gracza: zostaje tylko to, co da się wybrać w studiu, a reszta jest jak z fabryki.
+export function cleanSetup(look, raw) {
+  const color = (value) => Number.isInteger(value) && value >= 0 && value <= 0xffffff;
+  const good = (id, value) => {
+    if (id === 'vesc') return typeof value === 'boolean';
+    if (id.startsWith('stick')) return value === null || STICKERS.some((sticker) => sticker.id === value);
+    return color(value) || (id.startsWith('led') && value === null);
+  };
+  return Object.fromEntries(Object.entries(factorySetup(look)).map(([id, stock]) => [id, good(id, raw?.[id]) ? raw[id] : stock]));
+}
 export const toCss = (color) => `#${color.toString(16).padStart(6, '0')}`;
 export const fromCss = (text) => parseInt(text.slice(1), 16);
 

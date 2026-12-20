@@ -60,7 +60,7 @@ const loading = createLoadingScreen(TEXTURE_NAMES.length + ALL_LOOKS.length + CA
 const audio = createAudio();
 audio.load(); // dźwięki dochodzą w tle (gra nie czeka)
 const input = createInput(canvas, overlay);
-const start = createStartFlow({ input, loading, onPlay: (mode) => ({ story: () => prologue.start(), sandbox: () => startSandbox(), escooter: () => escooter.start() })[mode]() });
+const start = createStartFlow({ input, loading, onPlay: (mode, online) => ({ story: () => prologue.start(), sandbox: () => startSandbox(), escooter: () => escooter.start(online) })[mode]() });
 const escooter = createEscooterLife({ renderer, input, audio }); // osobna mapa: Maroko-Nowiny
 await Promise.all([loadTextures(loading.fileLoaded), loadCharacters(loading.fileLoaded), loadCars(loading.fileLoaded), escooter.load()]); // tekstury, postacie, auta, mapa
 const { solids, spawn, secretDoor, bookcase, followSun, setNight } = buildWorld(scene);
