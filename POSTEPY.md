@@ -1,16 +1,23 @@
 # Robbery World: co już zrobiliśmy
 
-Stan na 19 grudnia 2026. Gra przechodzi wszystkie testy (602 testy).
+Stan na 20 grudnia 2026. Gra przechodzi wszystkie testy (602 testy).
 
 ## 📌 Na czym skończyliśmy (20 grudnia 2026)
 
-Ostatnio robiliśmy tryb **Escooter Life** (opis niżej). Na GitHubie i na stronie https://karolrybnik.github.io/robbery-world/ jest wszystko, co opisane niżej (wysłane 20 grudnia 2026), **oprócz dużego pumptracku, botów, rampy, salt, klatki 18A, pociągu, skateparku, całego Rybnika, tajnej ciężarówki, broni i Praktikera** (są tylko na komputerze).
+Ostatnio robiliśmy tryb **Escooter Life** (opis niżej). Na GitHubie i na stronie https://karolrybnik.github.io/robbery-world/ jest **wszystko, co opisane niżej** (gra i serwer wysłane 20 grudnia 2026, commit `ccb70de`).
 
 **Guzik ▶ Graj jest ukryty** (20 grudnia 2026, decyzja autora gry): z menu można wejść tylko do Escooter Life. Fabuła i Sandbox są dalej w kodzie, nic nie usunęliśmy. Żeby guzik wrócił, usuń klasę `hidden` przy `menu-play` w `index.html`.
 
 **Multiplayer w Escooter Life działa** (20 grudnia 2026, opis niżej w „Multiplayer”). Serwer jest już w internecie: https://escooter-life.karolrybnik.workers.dev (Cloudflare).
 
-**Następny krok:** zagrać z kolegą z innego domu (tego jeszcze nie sprawdzaliśmy) i wybrać, co dalej. Po każdej zmianie w `src/room.js` i plikach, których używa, trzeba wysłać na nowo także serwer (`npm run wyslij-serwer`), najlepiej przed grą.
+**Następny krok:**
+- [ ] Wejść na stronę w internecie (Ctrl + F5) i sprawdzić, czy wszystko działa. Samej rozgrywki tam jeszcze nie sprawdzaliśmy, tylko serwer i czy są wszystkie pliki.
+- [ ] Zagrać z kolegą z innego domu (tego jeszcze nie sprawdzaliśmy).
+- [ ] Wybrać, co robimy dalej.
+
+Po każdej zmianie w `src/room.js` i plikach, których używa, trzeba wysłać na nowo także serwer (`npm run wyslij-serwer`).
+
+**Ustalone zasady online:** bomby, tryb Boga i cały panel świata działają **tylko u gracza, który ich używa**. Strzały trafiają innych graczy.
 
 **20 grudnia 2026 doszło** (szczegóły niżej, w Escooter Life):
 - **Duży pumptrack** na kampusie z górkami, hopkami i skokami.
@@ -18,6 +25,8 @@ Ostatnio robiliśmy tryb **Escooter Life** (opis niżej). Na GitHubie i na stron
 - **Cały Rybnik**: wszystkie 27 dzielnic zamiast trzech, ok. 42 500 budynków.
 - **Opuszczony Praktiker** na Żorskiej 16, do którego da się wejść.
 - **Tajna ciężarówka** na kod przy pumptracku: panel zarządzania światem, broń i latający motocykl.
+- **Bomby z mocą (do 9999999) i ilością (do 100):** od mocy 1000 walą całe miasto, które po 45 s się odbudowuje.
+- **Tryb Boga:** latanie w chmurach, panel z 450 opcjami i naprawa świata.
 - **Skatepark** na kampusie obok pumptracka: 12 ramp, od małych po wieżę 4,5 m.
 - **Pociąg i 5 stacji PKP:** komenda `spawntrain`, jazda na dachu.
 - **Klatka Orzepowicka 18A:** mapa z wyborem miejsca i teleport na wybranej hulajnodze albo e-crossie.
@@ -43,6 +52,8 @@ Ostatnio robiliśmy tryb **Escooter Life** (opis niżej). Na GitHubie i na stron
 - [ ] Szybsze rysowanie przechodniów w Escooter Life: to większość rysowań w klatce (w miejscu startu ok. 5700 z ludźmi, ok. 325 bez nich), bo gra rysuje ich też za plecami gracza (`frustumCulled = false` w `characterModels.js`).
 
 **Czego nie sprawdziliśmy:**
+- Trybu Boga: opcji „Zejdź na ziemię tam, gdzie patrzysz” i większości boskich bomb (odpalaliśmy tylko najmocniejszą).
+- Jak brzmią na słuch bomby, broń, silniki motoru i pioruny.
 - Każdej rzeczy z szafy w każdej pozie i tricku (oglądaliśmy tylko wybrane stroje).
 - Bloku Orzepowicka 18 w czasie chodzenia po grze (oglądaliśmy go na podglądzie mapy).
 - Toru po złagodzeniu zakrętów: czy są już dość łagodne (w grze dojechaliśmy tylko do pierwszego, całe okrążenie sprawdza test).
