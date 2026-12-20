@@ -3,7 +3,7 @@ import { canMountScooter, createScooter } from './scooter.js';
 import { SCOOTERS } from './scooterTypes.js';
 
 // Trawnik między blokiem a chodnikiem. Rzędy stoją wzdłuż ściany, a hulajnogi patrzą na ulicę.
-export const PARKING = { x: -178.9, z: -110.6, along: [-0.2186, 0.9758], gap: 2.1, heading: 1.35, inRow: 20, rows: [1.3, -1.7] }; // rows = o ile metrów rząd jest bliżej ulicy
+export const PARKING = { x: -178.9, z: -110.6, along: [-0.2186, 0.9758], gap: 2.1, heading: 1.35, inRow: 22, rows: [1.3, -1.7] }; // rows = o ile metrów rząd jest bliżej ulicy
 
 export function createFleet() {
   const parked = Object.keys(SCOOTERS).filter((model) => model !== 't10');

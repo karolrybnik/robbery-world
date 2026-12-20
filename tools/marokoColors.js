@@ -13,7 +13,7 @@ const BLOCKS = [
   { street: 'Budowlanych', numbers: ['41', '43', '45'], wall: GREY, accent: '#97c653', floors: 11 },
   { street: 'Orzepowicka', numbers: ['22'], wall: GREY, accent: '#8fb573', floors: 11 },
   { at: [-132, -153], wall: GREY, accent: '#8fc98a', floors: 11 }, // Orzepowicka 20
-  { street: 'Orzepowicka', numbers: ['18'], wall: '#eee9d8', accent: '#ead26a', floors: 11 },
+  { street: 'Orzepowicka', numbers: ['18'], wall: '#eee9d8', accent: '#ead26a', floors: 11, front: [-0.98, -0.22], design: 'orzepowicka18' },
   { at: [-156, -30], wall: '#c9cacb', accent: '#d9b13b', floors: 11 }, // Orzepowicka 16
   { street: 'Orzepowicka', numbers: ['14'], wall: '#c3c6cd', accent: '#eadf9c', floors: 11 },
   { street: 'Orzepowicka', numbers: ['4', '6a'], wall: '#a9adb2', accent: '#ecc445', floors: 11 },
@@ -106,7 +106,8 @@ const hex = (value) => NAMES[value] ?? value;
 // front = w którą stronę patrzy wejście i szyld [x, z], kind i height = gdy rodzaj lub wysokość zgadlibyśmy źle.
 // towers = wieże: at = środek, size = szerokość, h = do daszku, spire = wysokość daszku, roof = jego kolor.
 // photo = nazwa kamienicy ze zdjęcia (PHOTOS w src/marokoFacades.js), wtedy front jest obowiązkowy.
-// Zwraca { wall, accent, floors, kind, height, front, stripes, towers, photo, sign } albo to, co wiadomo. center = środek budynku [x, z].
+// design = własny układ okien i kolorów (src/orzepowicka18.js), też wymaga front.
+// Zwraca { wall, accent, floors, kind, height, front, stripes, towers, photo, design, sign } albo to, co wiadomo. center = środek budynku [x, z].
 export function knownLook(tags, center) {
   const real = BLOCKS.find((b) => (b.at
     ? Math.hypot(center[0] - b.at[0], center[1] - b.at[1]) < 8

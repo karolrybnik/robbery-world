@@ -1,43 +1,29 @@
 // Prawa strona studia: zakładki Kolory, Naklejki, LED i VESC.
-import { LED_COLORS, PALETTE, STICKERS, TABS, fromCss, toCss } from './studio.js';
+import { LED_COLORS, PALETTE, STICKERS, TABS, partOf } from './studio.js';
 import { stickerImage } from './stickers.js';
+import { createPages, make } from './studioPages.js';
 import { VESC, topSpeed } from './scooter.js';
-
-const make = (tag, parent, text = '') => {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  parent.append(element);
-  return element;
-};
+import { SCOOTERS } from './scooterTypes.js';
 
 // onPick(id, wartość) = gracz coś wybrał. Zwraca show(model, setup): zaznacza to, co ma wybrana hulajnoga.
 export function createPanel(root, onPick) {
-  const tabs = root.querySelector('.studio-tabs');
-  const rows = root.querySelector('.studio-rows');
-  const updates = []; // funkcje, które odświeżają przyciski
+  const { addButton, addColors, addTabs, onRefresh, refresh } = createPages(root, onPick);
 
-  function addButton(row, id, value, title) {
-    const button = make('button', row);
-    button.title = title;
-    button.addEventListener('click', () => onPick(id, value));
-    updates.push((model, setup) => button.classList.toggle('on', setup[id] === value));
-    return button;
-  }
-
-  function addRow(page, kind, { id, label, part }) {
-    make('p', page, `${label}: ${part}`);
+  function addRow(page, kind, place) {
+    const { id, label } = place;
+    const name = make('p', page);
     const row = make('div', page);
+    onRefresh((setup, model) => {
+      const part = partOf(place, SCOOTERS[model]);
+      name.textContent = `${label}: ${part}`;
+      for (const element of [name, row]) element.classList.toggle('hidden', !part);
+    });
     if (kind !== 'paint') addButton(row, id, null, 'Nic').textContent = '✕';
     if (kind === 'sticker') {
       for (const { id: sticker, name } of STICKERS) addButton(row, id, sticker, name).style.backgroundImage = `url(${stickerImage(sticker)})`;
       return;
     }
-    for (const color of kind === 'led' ? LED_COLORS : PALETTE) addButton(row, id, color, toCss(color)).style.background = toCss(color);
-    const own = make('input', row); // dowolny inny kolor
-    own.type = 'color';
-    own.title = 'Własny kolor';
-    own.addEventListener('input', () => onPick(id, fromCss(own.value)));
-    updates.push((model, setup) => { own.value = toCss(setup[id] ?? 0xffffff); });
+    addColors(row, id, kind === 'led' ? LED_COLORS : PALETTE);
   }
 
   function addVesc(page) {
@@ -48,7 +34,7 @@ export function createPanel(root, onPick) {
     button.className = 'studio-vesc';
     let mounted = false;
     button.addEventListener('click', () => onPick('vesc', !mounted));
-    updates.push((model, setup) => {
+    onRefresh((setup, model) => {
       mounted = setup.vesc;
       info.textContent = `Prędkość: ${topSpeed({ model })} → ${topSpeed({ model, vesc: true })} km/h`;
       button.textContent = mounted ? '✔ Zamontowany (kliknij, żeby zdjąć)' : '🔧 Zamontuj VESC';
@@ -56,21 +42,9 @@ export function createPanel(root, onPick) {
     });
   }
 
-  const pages = TABS.map(({ label, kind, places }) => {
-    const tab = make('button', tabs, label);
-    const page = make('section', rows);
+  addTabs(TABS, (page, { kind, places }) => {
     if (kind === 'vesc') addVesc(page);
     else for (const place of places) addRow(page, kind, place);
-    tab.addEventListener('click', () => open(page));
-    return { tab, page };
   });
-  function open(chosen) {
-    for (const { tab, page } of pages) {
-      tab.classList.toggle('on', page === chosen);
-      page.classList.toggle('hidden', page !== chosen);
-    }
-  }
-  open(pages[0].page);
-
-  return { show: (model, setup) => updates.forEach((update) => update(model, setup)) };
+  return { show: (model, setup) => refresh(setup, model) };
 }

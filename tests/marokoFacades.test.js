@@ -122,3 +122,19 @@ test('dach może opadać w stronę ulicy, nawet gdy dom jest głęboki', () => {
   assert.ok(Math.abs(gableRoof(deep, 200).side[1]) < 0.01, 'zwykle kalenica biegnie wzdłuż dłuższego boku');
   assert.ok(Math.abs(gableRoof(deep, 200, [0, -1]).side[1]) > 0.99, 'a tu dach opada do ulicy');
 });
+
+test('Orzepowicka 18: od ulicy układ jak na prawdziwym bloku, symetryczny, a od podwórka balkony', () => {
+  const block = map.buildings.find((b) => b.design);
+  assert.deepEqual(knownLook({ 'addr:street': 'Orzepowicka', 'addr:housenumber': '18' }, [0, 0]).design, block.design);
+  const ring = toPoints(block.p);
+  const front = frontEdge(block, ring);
+  const onFront = (p) => [p.a, p.b].every((q) => Math.abs((q[0] - front[0][0]) * (front[1][1] - front[0][1]) - (q[1] - front[0][1]) * (front[1][0] - front[0][0])) < 0.01);
+  const parts = facadePieces(block, ring);
+  const street = parts.filter(onFront);
+  const floor = (n) => street.filter((p) => Math.abs(p.y[0] - (n * block.h) / 11) < 0.01);
+  assert.equal(floor(1).length, 18, 'na zwykłym piętrze 18 okien');
+  assert.equal(floor(3).length, 22, 'a tam, gdzie są wąskie, 22');
+  assert.equal(floor(0).filter((p) => p.u[0] === p.u[1]).length, 2, 'dwa wejścia zamiast okien');
+  assert.ok(floor(8).filter((p) => p.color === '#dcae35').length >= 16, 'ósme piętro jest żółte');
+  assert.ok(parts.some((p) => p.name === 'blok_balkon') && !street.some((p) => p.name === 'blok_balkon'));
+});

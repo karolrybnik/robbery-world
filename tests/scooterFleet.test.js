@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { closestOnSegment, createWalls, insidePolygon, slide, toPoints } from '../src/marokoMap.js';
-import { SCOOTER, createScooter, readout, stepScooter, switchMode } from '../src/scooter.js';
+import { SCOOTER, createScooter, readout, scooterEye, stepScooter, switchMode } from '../src/scooter.js';
 import { SCOOTERS } from '../src/scooterTypes.js';
+import { tiltPoint, wheelsOf } from '../src/scooterTricks.js';
 import { DISPLAYS } from '../src/scooterDisplays.js';
 import { segmentsOf } from '../src/displayTools.js';
 import { createFleet, reachable } from '../src/scooterFleet.js';
@@ -21,8 +22,28 @@ test('są prawdziwe modele: Dualtron Thunder 3, trzy KuKiriny i inne marki', () 
   const names = Object.values(SCOOTERS).map((s) => s.name);
   for (const name of ['Joyor T10', 'Dualtron Thunder 3', 'KuKirin G2 Max', 'KuKirin G3 Pro', 'KuKirin G4 Max']) assert.ok(names.includes(name));
   assert.equal(new Set(names).size, names.length);
-  assert.equal(names.length, 41);
+  assert.equal(names.length, 44);
   assert.ok(new Set(Object.values(SCOOTERS).map((s) => s.brand)).size >= 14);
+});
+
+test('są trzy e-crossy, większe od hulajnóg, i siedzi się na nich niżej', () => {
+  const bikes = Object.entries(SCOOTERS).filter(([, s]) => s.ecross);
+  assert.deepEqual(bikes.map(([, s]) => s.name), ['Sur-Ron Light Bee X', 'KuKirin X1', 'Yozma IN10']);
+  for (const [model, { look, eye }] of bikes) {
+    const bike = createScooter({ x: 0, z: 0, heading: 0, model });
+    assert.ok(look.base > 0.5 && look.wheel > 0.2 && look.barY > look.seatY);
+    assert.ok(scooterEye(bike).y < SCOOTER.eyeHeight && eye > look.barY + 0.3, 'widać ponad kierownicą');
+  }
+});
+
+test('w wheelie i stoppie koło e-crossa zostaje na ziemi', () => {
+  for (const type of Object.values(SCOOTERS).filter((s) => s.ecross)) {
+    const wheels = wheelsOf(type);
+    for (const tilt of [0.6, -0.5]) {
+      const axle = tiltPoint(tilt > 0 ? wheels.rear : wheels.front, tilt > 0 ? wheels.z : -wheels.z, tilt, wheels);
+      assert.ok(Math.abs(axle.y - (tilt > 0 ? type.look.rear : type.look.wheel)) < 1e-9, type.name);
+    }
+  }
 });
 
 test('każda hulajnoga rozpędza się dokładnie do swojej prędkości', () => {

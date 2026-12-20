@@ -182,6 +182,7 @@ const color = (brand, accent) => (ctx, { speed, trip, dual, power }) => {
 
 const WIDE = { size: [0.25, 0.146], canvas: [512, 300] };
 const TALL = { size: [0.135, 0.2], canvas: [320, 480] };
+const SMALL = { size: [0.15, 0.088], canvas: [512, 300] }; // mały ekran e-crossa
 const PILL = { size: [0.08, 0.2], canvas: [192, 480], outline: [[0.06, 0], [0.94, 0], [1, 0.08], [1, 0.88], [0.82, 1], [0.18, 1], [0, 0.88], [0, 0.08]] };
 
 export const DISPLAYS = {
@@ -205,5 +206,7 @@ export const DISPLAYS = {
   motuspanel: { ...PILL, draw: panel('motus', '#4ade80', ['1', '2', '3'], '3', '#4ade80') },
   niu: { ...PILL, draw: panel('NIU', '#f87171', ['E', 'D', 'S'], 'S', '#f87171') },
   unagi: { ...PILL, draw: panel('unagi', '#e2e8f0', ['1', '2', '3'], '3', '#38bdf8') },
+  surron: { ...SMALL, outline: cut(0.08, 0.14), draw: color('SUR-RON', '#84cc16') },
+  yozma: { ...SMALL, outline: cut(0.06, 0.1), draw: color('YOZMA', '#ef4444') },
   xiaomi: { ...PILL, draw: panel('xiaomi', '#d1d5db', ['P', 'D', 'S'], 'S', '#f87171') },
 };

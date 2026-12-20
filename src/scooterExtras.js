@@ -1,9 +1,11 @@
 // Dodatki ze studia: naklejki, LED-y i skrzynka VESC. Pasują na każdą hulajnogę, bo miejsca liczymy z jej wymiarów (look).
+// E-cross ma swoje miejsca w ecrossExtras.js.
 import * as THREE from 'three';
 import { makeCanvas, plainMaterial } from './builders.js';
 import { WHEEL_Z } from './scooterTricks.js';
 import { addPart, stemLabel } from './scooterParts.js';
 import { stickerMaterial } from './stickers.js';
+import { ecrossLeds, ecrossStickers } from './ecrossExtras.js';
 
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const COLUMN_Z = 0.05; // środek kolumny kierownicy
@@ -24,7 +26,7 @@ function groundGlow() {
 }
 
 // Każde miejsce naklejki to kilka płaskich obrazków, które pokazują to samo.
-function addStickers(group, front, look) {
+function addStickers(group, front, { ecross, look }) {
   const blank = new THREE.MeshBasicMaterial();
   const on = (parent, geometry, ...place) => {
     const mesh = addPart(parent, geometry, blank, ...place);
@@ -32,6 +34,7 @@ function addStickers(group, front, look) {
     mesh.visible = false;
     return mesh;
   };
+  if (ecross) return ecrossStickers(group, front, look, on);
   const side = look.slim ? 0.055 : 0.08;
   const top = Math.min(0.16, look.deck - 0.05);
   const size = 0.08;
@@ -49,7 +52,7 @@ function addStickers(group, front, look) {
   };
 }
 
-function addLeds(group, front, look, barHeight) {
+function addLeds(group, front, { ecross, look }, barHeight) {
   const place = () => ({ material: new THREE.MeshBasicMaterial(), parts: [] });
   const leds = { ledDeck: place(), ledStem: place(), ledWheels: place(), ledBars: place() };
   const on = (id, parent, geometry, ...at) => {
@@ -58,10 +61,14 @@ function addLeds(group, front, look, barHeight) {
     leds[id].parts.push(mesh);
     return mesh;
   };
-  for (const x of [-1, 1]) on('ledDeck', group, box(0.008, 0.014, 0.6), x * (look.deck / 2 + 0.005), 0.16, 0.02);
   const glow = on('ledDeck', group, new THREE.PlaneGeometry(0.9, 1.4), 0, 0.036, 0, -Math.PI / 2);
   glow.material = new THREE.MeshBasicMaterial({ map: groundGlow(), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
   leds.ledDeck.glow = glow.material;
+  if (ecross) {
+    ecrossLeds(group, front, look, on);
+    return leds;
+  }
+  for (const x of [-1, 1]) on('ledDeck', group, box(0.008, 0.014, 0.6), x * (look.deck / 2 + 0.005), 0.16, 0.02);
 
   const edge = look.column + 0.003;
   for (const x of look.twin ? [-0.1, 0.1] : [0]) {
@@ -76,10 +83,11 @@ function addLeds(group, front, look, barHeight) {
   return leds;
 }
 
-// Skrzynka sterownika VESC na podeście, przed tylną nogą.
-function addVesc(group) {
+// Skrzynka sterownika VESC: na podeście, przed tylną nogą, a na e-crossie za siedzeniem.
+function addVesc(group, { ecross, look }) {
   const vesc = new THREE.Group();
-  vesc.position.set(0, 0.238, 0.2);
+  if (ecross) vesc.position.set(0, look.seatY + 0.035, 0.42);
+  else vesc.position.set(0, 0.238, 0.2);
   group.add(vesc);
   const blue = plainMaterial(0x1d4ed8, { metalness: 0.4, roughness: 0.4 });
   addPart(vesc, box(0.1, 0.03, 0.13), blue, 0, 0.015, 0);
@@ -89,10 +97,10 @@ function addVesc(group) {
 }
 
 // Zwraca funkcję, która zakłada dodatki. setup = factorySetup ze studio.js (null = nic w tym miejscu).
-export function addExtras(group, front, { look }, barHeight) {
-  const stickers = addStickers(group, front, look);
-  const leds = addLeds(group, front, look, barHeight);
-  const vesc = addVesc(group);
+export function addExtras(group, front, type, barHeight) {
+  const stickers = addStickers(group, front, type);
+  const leds = addLeds(group, front, type, barHeight);
+  const vesc = addVesc(group, type);
 
   return function dress(setup) {
     for (const [id, parts] of Object.entries(stickers)) {

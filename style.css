@@ -401,6 +401,7 @@ body.in-studio :is(#switches, #street, #hint, #crosshair, #trick, #wanted) {
 }
 
 .studio-list button,
+.studio-me > button,
 .studio-reset {
   display: block;
   width: 100%;
@@ -413,6 +414,7 @@ body.in-studio :is(#switches, #street, #hint, #crosshair, #trick, #wanted) {
 }
 
 .studio-list button:hover,
+.studio-me > button:hover,
 .studio-reset:hover {
   background: rgba(255, 255, 255, 0.22);
 }
@@ -472,6 +474,25 @@ body.in-studio :is(#switches, #street, #hint, #crosshair, #trick, #wanted) {
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.1) center / contain no-repeat;
   cursor: pointer;
+}
+
+.studio-rows div .studio-word {
+  width: auto;
+  padding: 0 10px;
+}
+
+.studio-rows div input[type='text'] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 10px;
+  color: #fff;
+  font-size: 16px;
+  cursor: text;
+}
+
+#studio .studio-random {
+  background: #7c3aed;
+  font-weight: bold;
 }
 
 .studio-rows div button.on {

@@ -32,11 +32,15 @@ export function introAt(t) {
   };
 }
 
-// Trzy kolory hulajnogi. id = nazwa koloru w look (scooterTypes.js).
+// Kolory. id = nazwa koloru w look (scooterTypes.js). part = co to jest na hulajnodze, ecross = co to jest na e-crossie.
+// Bez part to miejsce jest tylko na e-crossie (hulajnoga ma trzy kolory, e-cross sześć).
 export const PAINTS = [
-  { id: 'body', label: 'Kolor 1', part: 'rama i podest' },
-  { id: 'accent', label: 'Kolor 2', part: 'dodatki' },
-  { id: 'stem', label: 'Kolor 3', part: 'kolumna kierownicy' },
+  { id: 'body', label: 'Kolor 1', part: 'rama i podest', ecross: 'rama i wahacz' },
+  { id: 'accent', label: 'Kolor 2', part: 'dodatki', ecross: 'boki, tablica i sprężyna' },
+  { id: 'stem', label: 'Kolor 3', part: 'kolumna kierownicy', ecross: 'widelec' },
+  { id: 'seat', label: 'Kolor 4', ecross: 'siedzenie' },
+  { id: 'fender', label: 'Kolor 5', ecross: 'błotniki' },
+  { id: 'rims', label: 'Kolor 6', ecross: 'felgi i szprychy' },
 ];
 export const PALETTE = [
   0x1c1c1f, 0x6b7280, 0xf1f5f9, 0xdc2626, 0xf07a1a, 0xfacc15,
@@ -57,22 +61,26 @@ export const STICKERS = [
 export const TABS = [
   { label: 'Kolory', kind: 'paint', places: PAINTS },
   { label: 'Naklejki', kind: 'sticker', places: [
-    { id: 'stickStem', label: 'Miejsce 1', part: 'kolumna' },
-    { id: 'stickSide', label: 'Miejsce 2', part: 'boki podestu' },
-    { id: 'stickTop', label: 'Miejsce 3', part: 'podest z góry' },
+    { id: 'stickStem', label: 'Miejsce 1', part: 'kolumna', ecross: 'tablica z przodu' },
+    { id: 'stickSide', label: 'Miejsce 2', part: 'boki podestu', ecross: 'boki' },
+    { id: 'stickTop', label: 'Miejsce 3', part: 'podest z góry', ecross: 'tylny błotnik' },
   ] },
   { label: 'LED', kind: 'led', places: [
-    { id: 'ledDeck', label: 'LED 1', part: 'pod podestem' },
-    { id: 'ledStem', label: 'LED 2', part: 'kolumna' },
-    { id: 'ledWheels', label: 'LED 3', part: 'koła' },
-    { id: 'ledBars', label: 'LED 4', part: 'kierownica' },
+    { id: 'ledDeck', label: 'LED 1', part: 'pod podestem', ecross: 'pod ramą' },
+    { id: 'ledStem', label: 'LED 2', part: 'kolumna', ecross: 'widelec' },
+    { id: 'ledWheels', label: 'LED 3', part: 'koła', ecross: 'koła' },
+    { id: 'ledBars', label: 'LED 4', part: 'kierownica', ecross: 'kierownica' },
   ] },
   { label: 'VESC', kind: 'vesc', places: [] },
 ];
 
+// Nazwa miejsca na tym pojeździe (undefined = on tego miejsca nie ma).
+export const partOf = (place, { ecross }) => (ecross ? place.ecross : place.part);
+
 // Hulajnoga prosto z fabryki: jej kolory, bez naklejek i bez VESC. Niektóre modele mają już LED-y pod podestem (light).
-export const factorySetup = ({ body, accent, stem, light = null }) => ({
+export const factorySetup = ({ body, accent, stem, seat, fender, rims, light = null }) => ({
   body, accent, stem,
+  ...(seat === undefined ? {} : { seat, fender, rims }), // te kolory ma tylko e-cross
   stickStem: null, stickSide: null, stickTop: null,
   ledDeck: light, ledStem: null, ledWheels: null, ledBars: null,
   vesc: false,

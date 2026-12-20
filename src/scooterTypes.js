@@ -3,6 +3,8 @@
 // display = wygląd licznika (scooterDisplays.js).
 // look: body = kolor ramy, accent = kolor dodatków, stem = kolor kolumny, wheel = promień koła (m), tire = szerokość opony,
 // deck = szerokość podestu, column = grubość kolumny, light = kolor światełek pod podestem.
+// ecross: true = motocykl crossowy, a nie hulajnoga (ecrossFrame.js). Jego look: stem = widelec, seat = siedzenie, fender = błotniki, rims = felgi,
+// wheel/rear = promień przedniego i tylnego koła, base = koła od środka, seatY/barY = wysokość siedzenia i kierownicy. eye = wysokość oczu.
 // twin = dwie rury zamiast jednej kolumny, rails = rama z rur, slim = cienka, lekka hulajnoga miejska.
 
 const BLACK = 0x1c1c1f;
@@ -173,5 +175,19 @@ export const SCOOTERS = {
   unagi: {
     brand: 'UNAGI', name: 'Unagi Model One Voyager', display: 'unagi', top: 32, dual: true,
     look: { body: 0xf1f5f9, accent: 0x94a3b8, stem: 0xf1f5f9, wheel: 0.095, tire: 0.045, deck: 0.15, column: 0.023, slim: true },
+  },
+
+  // E-crossy. Prędkości, koła i kolory: strony producentów, electrek.co i zdjęcia.
+  lightbeex: {
+    brand: 'SUR-RON', name: 'Sur-Ron Light Bee X', display: 'surron', top: 75, dual: false, ecross: true, eye: 1.52,
+    look: { body: 0xa9adb2, accent: 0x76c81e, stem: BLACK, seat: BLACK, fender: BLACK, rims: BLACK, wheel: 0.31, rear: 0.3, tire: 0.075, base: 0.63, seatY: 0.83, barY: 1.08 },
+  },
+  x1: {
+    brand: 'KUKIRIN', name: 'KuKirin X1', display: 'kukirin', top: 50, dual: false, ecross: true, eye: 1.42,
+    look: { body: 0xc4c8cd, accent: 0xf07a1a, stem: BLACK, seat: BLACK, fender: 0x9aa0a8, rims: BLACK, wheel: 0.245, rear: 0.225, tire: 0.072, base: 0.54, seatY: 0.72, barY: 0.98 },
+  },
+  in10: {
+    brand: 'YOZMA', name: 'Yozma IN10', display: 'yozma', top: 64, dual: false, ecross: true, eye: 1.45,
+    look: { body: 0x3a3c40, accent: 0xd3202f, stem: BLACK, seat: 0xd3202f, fender: 0xd3202f, rims: BLACK, wheel: 0.25, rear: 0.235, tire: 0.08, base: 0.56, seatY: 0.76, barY: 1.02 },
   },
 };

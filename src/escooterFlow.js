@@ -12,12 +12,17 @@ import { createLifeModel } from './marokoLifeModel.js';
 import { createSwitches, switchLife } from './marokoSwitches.js';
 import { SCOOTER, topSpeed, stepScooter, stepOff, scooterEye, speedFeel, switchMode } from './scooter.js';
 import { lying, noTrick, rideKeys, stepTricks, wobbleAngle } from './scooterTricks.js';
+import { scraping, trickKeys } from './ecrossTricks.js';
 import { crashed, hitCar, hitWall, whiteness } from './scooterCrash.js';
 import { createTrickHud } from './trickHud.js';
 import { createFleet, reachable } from './scooterFleet.js';
 import { SCOOTERS } from './scooterTypes.js';
 import { scooterSound } from './scooterSounds.js';
 import { createScooterModel } from './scooterModel.js';
+import { createBodyModel } from './riderModel.js';
+import { dressHands } from './riderHands.js';
+import { loadOutfit, saveOutfit } from './outfit.js';
+import { chaseCamera } from './chaseCamera.js';
 import { createStudio } from './studioFlow.js';
 import { START, trackWalls } from './track.js';
 import { buildTrack } from './trackModel.js';
@@ -59,8 +64,19 @@ export function createEscooterLife({ renderer, input, audio }) {
       let scooter = fleet[current];
       let riding = false;
       const scooterModels = fleet.map(({ model }) => createScooterModel(scene, SCOOTERS[model]));
-      const studio = createStudio({ // przerabianie hulajnóg w bloku Orzepowicka 18
-        scene, input, models: fleet.map(({ model }) => model),
+      const storage = () => localStorage;
+      const outfit = loadOutfit(storage); // strój wybrany w studiu
+      dressHands(outfit); // rękawy i spodnie widziane z oczu
+      const bodyModel = createBodyModel(scene, outfit); // całe ciało gracza, widać je z trzeciej osoby
+      let third = false; // V: widok z trzeciej osoby
+      let chase = null; // gdzie była kamera w poprzedniej klatce
+      const studio = createStudio({ // przerabianie hulajnóg i postaci w bloku Orzepowicka 18
+        scene, input, models: fleet.map(({ model }) => model), outfit,
+        onDress: (next) => {
+          bodyModel.dress(next);
+          dressHands(next);
+          saveOutfit(storage, next);
+        },
         onChange: (model, setup) => {
           const i = fleet.findIndex((s) => s.model === model);
           scooterModels[i].setUp(setup);
@@ -162,7 +178,7 @@ export function createEscooterLife({ renderer, input, audio }) {
         const { keys } = input;
         scooter = stepTricks(scooter, {
           wheelie: input.wheeliePressed, lower: input.attackHeld, raise: input.rightHeld, stoppie: keys.run && keys.forward,
-          gas: keys.forward, brake: keys.back, oneHand: keys.oneHand, leg: keys.leg,
+          gas: keys.forward, brake: keys.back, oneHand: keys.oneHand, ...trickKeys(SCOOTERS[scooter.model], keys),
         }, dt);
         const rolling = scooter;
         scooter = stepScooter(scooter, rideKeys(scooter, keys), dt, walls);
@@ -199,6 +215,7 @@ export function createEscooterLife({ renderer, input, audio }) {
         const dt = Math.min(clock.getDelta(), 0.05);
         if (input.locked && !studio.active) {
           switches.press(input.slotPressed);
+          if (input.viewPressed) third = !third;
           if (input.trackPressed && !police.holding) toggleTrack();
           const from = player; // gdzie byliśmy przed tą klatką
           if (!police.holding) play(dt); // w czasie mandatu stoimy
@@ -211,13 +228,14 @@ export function createEscooterLife({ renderer, input, audio }) {
         if (!riding) offTime = Infinity;
         else offTime = pressed.forward ? 0 : offTime + dt;
         const gas = pressed.forward || (pressed.back && scooter.vesc && scooter.speed < 0); // VESC jedzie też tyłem
-        voice.set(riding ? scooterSound(scooter.model, { speed: scooter.speed, gas, brake: pressed.back, offTime }) : null);
+        voice.set(riding ? scooterSound(scooter.model, { speed: scooter.speed, gas, brake: pressed.back, offTime, scrape: scraping(scooter) }) : null);
         sinceCrash += dt;
         flash.style.opacity = whiteness(sinceCrash);
         districtMap.update(dt);
         if (home) showStreet('🏁 TOR · Shift + J = wyjście');
         input.clearPresses();
-        scooterModels.forEach((model, i) => model.update(fleet[i], riding && i === current, clock.elapsedTime, player));
+        scooterModels.forEach((model, i) => model.update(fleet[i], riding && i === current, clock.elapsedTime, player, third));
+        bodyModel.update({ third, riding, player, scooter, bike: scooterModels[current].bike, yaw: input.yaw, running: input.keys.run, dt: input.locked ? dt : 0 });
         trickHud.update(scooter, riding);
         police.draw(player, input.locked);
         const near = riding ? -1 : reachable(player, fleet);
@@ -229,8 +247,13 @@ export function createEscooterLife({ renderer, input, audio }) {
         camera.updateProjectionMatrix();
         camera.position.set(eye.x, eye.y + (input.locked ? feel.shake : 0), eye.z);
         const roll = scooter.lean * 0.6 + wobbleAngle(scooter, clock.elapsedTime) * 0.12 + lying(scooter) * 1.1;
-        const nod = scooter.tilt * (scooter.tilt > 0 ? 0.35 : 0.95); // w stoppie patrzymy w dół, na kierownicę
+        const nod = scooter.tilt * (scooter.tilt > 0 ? 0.35 : 0.95) - scooter.stand * 0.42; // w stoppie i stojąc na siedzeniu patrzymy w dół, na kierownicę
         camera.rotation.set(input.pitch + (riding ? nod : 0), input.yaw, riding ? roll : 0);
+        if (third) {
+          chase = chaseCamera({ x: player.x, y: riding ? scooter.hop : player.y, z: player.z }, input, riding, walls, chase?.distance, dt);
+          camera.position.set(chase.x, chase.y, chase.z);
+          camera.rotation.set(chase.pitch, chase.yaw, 0);
+        }
         followSun(player);
         const view = studio.frame(dt, { scene, camera }); // w studiu rysujemy studio zamiast ulicy
         renderer.render(view.scene, view.camera);

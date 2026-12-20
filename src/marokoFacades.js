@@ -1,4 +1,6 @@
 // Plan ścian na mapie Maroko-Nowiny: gdzie okna, balkony, drzwi i bramy. Same liczby, bez grafiki.
+import { frontWall, sideWall } from './orzepowicka18.js';
+
 const FLOOR = 3; // metry na piętro w bloku
 const BAY = 3; // metry na jedno okno w bloku
 const SHOPFRONT = 8; // najwyższa witryna sklepu w metrach
@@ -123,9 +125,26 @@ function photoWall(edge, building, frontEdges) {
   return [{ ...piece(edge, [0, 1], up, { name: 'rynek', u: [u(edge[1]), u(edge[0])], v: [0, 1] }), color: '#ffffff' }];
 }
 
+// Blok Orzepowicka 18 (design w danych budynku): od ulicy i z boków jak prawdziwy, od podwórka balkony jak w każdym bloku.
+function designWall(building, edge, front) {
+  const whole = ({ t, y, color, window }) => ({
+    ...piece(edge, t, y.map((v) => v * building.h), window === null ? PLAIN : {
+      name: 'blok_okna', u: window % 2 ? [0.5, 1] : [0, 0.5], v: window % 4 < 2 ? [0, 0.5] : [0.5, 1], // jedno z czterech okien na obrazku
+    }), color,
+  });
+  if (edge === front) return frontWall().map(whole);
+  if (edge[0] === front[1]) return sideWall().map(whole);
+  return sideWall().map(({ t, ...rest }) => whole({ ...rest, t: [1 - t[1], 1 - t[0]] })); // bok po drugiej stronie: lustrzane odbicie
+}
+
 export function facadePieces(building, ring) {
   const edges = edgesOf(ring).filter((edge) => lengthOf(edge) > 0);
   const longest = Math.max(...edges.map(lengthOf));
+  if (building.design) {
+    const front = edges.find((edge) => faces(edge, building.f));
+    const back = edges.find((edge) => edge !== front && lengthOf(edge) > longest * 0.9);
+    return edges.flatMap((edge) => (edge === back ? windowGrid(building, edge, 'blok_balkon') : designWall(building, edge, front)));
+  }
   const photoEdges = building.photo ? edges.filter((edge) => faces(edge, building.f)) : [];
   return edges.flatMap((edge) => (photoEdges.includes(edge) ? photoWall(edge, building, photoEdges) : WALLS[building.k](building, edge, longest)));
 }

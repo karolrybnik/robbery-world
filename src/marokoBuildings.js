@@ -6,6 +6,7 @@ import { TILE } from './surfaces.js';
 import { signedArea, toPoints } from './marokoMap.js';
 import { bothSidesLit, createBatch, flatShape, trianglesOf, wallPiece } from './batch.js';
 import { PHOTOS, edgesOf, facadePieces, frontEdge, lengthOf } from './marokoFacades.js';
+import { dressOrzepowicka18 } from './orzepowicka18Model.js';
 import { gableRoof, splitAtRidge, wallsUnderRoof, widen } from './marokoRoofs.js';
 
 // Gdy nie wiemy, jaki kolor ma budynek naprawdę, dostaje jeden z tych.
@@ -99,6 +100,7 @@ export function buildBuildings(scene, map) {
     else flatShape(flatRoofs, ring, b.h, TILE.asfalt);
     for (const tower of b.t ?? []) addTower(gables, tower, color);
     if (b.sign) addSign(scene, b, ring);
+    if (b.design) dressOrzepowicka18(scene, b, ring);
   });
   for (const [name, batch] of Object.entries(facades)) batch.addTo(scene, name === 'rynek' ? texturedMaterial(name, 1, 1) : paintedMaterial(name), { shadow: true });
   gables.addTo(scene, bothSidesLit(paintedMaterial('blok_okna')), { shadow: true });

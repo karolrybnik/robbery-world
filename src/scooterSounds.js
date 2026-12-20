@@ -6,7 +6,8 @@ import { SCOOTERS } from './scooterTypes.js';
 // kw = moc (im większa, tym głośniej i niżej buczy). Moce i hamulce: scooterrank.com, instrukcje i strony sklepów.
 // brake = 'hydraulic' (tarcze, olej), 'disc' (tarcze na linkę), 'drum' (bęben) albo 'electric' (hamuje silnik).
 // tone = barwa dobrana na ucho, żeby dwie podobne hulajnogi nie brzmiały tak samo.
-const sound = (controller, kw, brake, tone) => ({ controller, kw, brake, tone });
+// gear = przełożenie: e-cross ma silnik w ramie i łańcuch, więc silnik kręci się szybciej niż koło.
+const sound = (controller, kw, brake, tone, gear = 1) => ({ controller, kw, brake, tone, gear });
 
 export const SCOOTER_SOUNDS = {
   t10: sound('square', 2, 'hydraulic', 1),
@@ -50,6 +51,9 @@ export const SCOOTER_SOUNDS = {
   kqi3max: sound('sine', 0.9, 'disc', 1.16),
   eaglepro: sound('square', 3.6, 'hydraulic', 0.93),
   unagi: sound('sine', 1, 'electric', 1.25),
+  lightbeex: sound('sine', 6, 'hydraulic', 1.02, 2.5),
+  x1: sound('square', 1.5, 'disc', 1.18, 2.4),
+  in10: sound('square', 3.5, 'hydraulic', 0.95, 2.1),
 };
 
 // Hamulce. rub = szum tarcia: wysokość (Hz), q = jak wąski, volume. squeal = pisk tuż przed zatrzymaniem. regen = jak mocno wyje silnik.
@@ -69,11 +73,11 @@ const SQUEAL_SPEED = 5; // m/s: wolniej niż tyle hamulce zaczynają piszczeć
 const part = (volume, freq) => ({ volume, freq });
 
 // Co teraz słychać. speed = prędkość z licznika w m/s, gas i brake = wciśnięte klawisze,
-// offTime = ile sekund temu puściliśmy gaz (Infinity = jeszcze go nie było).
+// scrape = błotnik trze o asfalt (12 o'clock), offTime = ile sekund temu puściliśmy gaz (Infinity = jeszcze go nie było).
 // Zwraca głośność (0..1) i wysokość (Hz): hum = buczenie, whine = wycie, roll = opony i wiatr, rub = tarcie, squeal = pisk,
 // crackle = strzelanie Dualtrona (tu freq to szybkość strzałów, 1 = normalnie).
-export function scooterSound(model, { speed, gas = false, brake = false, offTime = Infinity }) {
-  const { controller, kw, brake: kind, tone } = SCOOTER_SOUNDS[model];
+export function scooterSound(model, { speed, gas = false, brake = false, offTime = Infinity, scrape = false }) {
+  const { controller, kw, brake: kind, tone, gear } = SCOOTER_SOUNDS[model];
   const { wheel, tire } = SCOOTERS[model].look;
   const brakes = BRAKES[kind];
   const v = Math.abs(speed);
@@ -81,7 +85,7 @@ export function scooterSound(model, { speed, gas = false, brake = false, offTime
   const moving = Math.min(1, v / 1.5);
   const loud = 0.35 + 0.65 * Math.sqrt(Math.min(1, kw / 13));
   const load = braking ? brakes.regen : gas ? 1 : 0.3; // bez gazu silnik tylko się kręci
-  const hertz = (v / (2 * Math.PI * wheel)) * POLE_PAIRS * tone;
+  const hertz = (v / (2 * Math.PI * wheel)) * POLE_PAIRS * tone * gear;
   const square = controller === 'square';
   const bite = braking ? Math.min(1, v / 4) : 0;
   const shots = gas ? 0 : Math.exp(-offTime / CRACKLE_FADE) * Math.min(1, v / 6); // im szybciej jechaliśmy, tym mocniej
@@ -91,7 +95,7 @@ export function scooterSound(model, { speed, gas = false, brake = false, offTime
     hum: part((square ? 0.1 : 0.13) * loud * load * moving, hertz),
     whine: part((square ? 0.07 : 0.018) * loud * load * moving, Math.min(5200, hertz * 6)), // sześć przełączeń prądu na obrót
     roll: part(Math.min(0.3, 0.12 * (v / 14) ** 1.3 * (tire / 0.09)), 260 + v * 24),
-    rub: { ...part(brakes.volume * bite, brakes.rub * tone), q: brakes.q },
+    rub: scrape ? { ...part(0.2, 4200), q: 2.5 } : { ...part(brakes.volume * bite, brakes.rub * tone), q: brakes.q },
     squeal: part(brakes.squeal * stopping, 2700 * tone),
     crackle: part((CRACKLE[model] ?? 0) * shots, Math.min(1.2, 0.9 + v / 100) * tone),
   };

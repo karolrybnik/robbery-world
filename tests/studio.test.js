@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DOOR, INTRO, PAINTS, PALETTE, STICKERS, TABS, atDoor, exitSpot, facingDoor, fromCss, factorySetup, introAt, labelColor, outside, toCss } from '../src/studio.js';
+import { DOOR, INTRO, PAINTS, PALETTE, STICKERS, TABS, atDoor, exitSpot, facingDoor, fromCss, factorySetup, introAt, labelColor, outside, partOf, toCss } from '../src/studio.js';
 import { SPAWN, closestOnSegment, createWalls, insidePolygon, stepWalker, toPoints } from '../src/marokoMap.js';
 import { createPlayer } from '../src/player.js';
 import { createFleet } from '../src/scooterFleet.js';
@@ -44,9 +44,12 @@ test('animacja: najpierw drzwi, potem ciemno i napis, na końcu widać studio', 
   for (let t = 0; t < 4; t += 0.01) if (introAt(t).inside !== introAt(t + 0.01).inside) assert.ok(introAt(t).black > 0.9, 'podmiana widoku w ciemności');
 });
 
-test('są trzy kolory i każda hulajnoga ma je na start z fabryki', () => {
-  assert.deepEqual(PAINTS.map((p) => p.label), ['Kolor 1', 'Kolor 2', 'Kolor 3']);
-  for (const { look } of Object.values(SCOOTERS)) for (const { id } of PAINTS) assert.equal(typeof factorySetup(look)[id], 'number');
+test('hulajnoga ma trzy kolory, e-cross sześć, i każdy pojazd ma je na start z fabryki', () => {
+  for (const type of Object.values(SCOOTERS)) {
+    const paints = PAINTS.filter((p) => partOf(p, type));
+    assert.equal(paints.length, type.ecross ? 6 : 3, type.name);
+    for (const { id } of paints) assert.equal(typeof factorySetup(type.look)[id], 'number', `${type.name}: ${id}`);
+  }
   for (const color of [...PALETTE, 0x0000ff, 0]) assert.equal(fromCss(toCss(color)), color);
   assert.equal(new Set(PALETTE).size, PALETTE.length);
 });
@@ -62,10 +65,12 @@ test('naklejki i LED-y: ten sam zestaw dla każdej hulajnogi, a z fabryki nie ma
   assert.equal(new Set(places.map((p) => p.id)).size, places.length);
   assert.equal(places.filter((p) => p.kind === 'sticker').length, 3);
   assert.equal(places.filter((p) => p.kind === 'led').length, 4);
-  for (const { look } of Object.values(SCOOTERS)) {
+  for (const type of Object.values(SCOOTERS)) {
+    const { look } = type;
+    const own = places.filter((p) => partOf(p, type));
     const setup = factorySetup(look);
     assert.equal(setup.vesc, false);
-    assert.deepEqual(Object.keys(setup).sort(), [...places.map((p) => p.id), 'vesc'].sort(), 'każde miejsce ma swoje ustawienie');
+    assert.deepEqual(Object.keys(setup).sort(), [...own.map((p) => p.id), 'vesc'].sort(), 'każde miejsce ma swoje ustawienie');
     for (const { id, kind } of places) if (kind === 'sticker') assert.equal(setup[id], null);
     assert.equal(setup.ledDeck, look.light ?? null);
   }

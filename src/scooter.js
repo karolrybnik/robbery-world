@@ -3,7 +3,8 @@
 import { stepBike } from './bike.js';
 import { slide } from './marokoMap.js';
 import { SCOOTERS } from './scooterTypes.js';
-import { lying, noTrick, tiltPoint } from './scooterTricks.js';
+import { STAND, seatGap } from './ecrossTricks.js';
+import { lying, noTrick, tiltPoint, wheelsOf } from './scooterTricks.js';
 
 const KMH = 3.6; // 1 m/s = 3,6 km/h
 
@@ -130,12 +131,15 @@ export function speedFeel(speed, time, mode = 'dual') {
 
 // Oczy: pochylają się razem z hulajnogą, a po upadku są tuż nad ziemią.
 export function scooterEye(scooter) {
-  const side = -Math.sin(scooter.lean) * SCOOTER.eyeHeight;
+  const type = SCOOTERS[scooter.model];
+  const lift = seatGap(scooter) + scooter.stand * STAND.height;
+  const height = (type.eye ?? SCOOTER.eyeHeight) + lift; // na e-crossie siedzimy, więc oczy są niżej
+  const side = -Math.sin(scooter.lean) * height;
   const { heading } = scooter;
-  const eye = tiltPoint(SCOOTER.eyeHeight * Math.cos(scooter.lean), SCOOTER.eyeBack, scooter.tilt);
+  const eye = tiltPoint(height * Math.cos(scooter.lean), SCOOTER.eyeBack - scooter.stand * STAND.forward, scooter.tilt, wheelsOf(type));
   return {
     x: scooter.x + Math.sin(heading) * eye.z + Math.cos(heading) * side,
-    y: eye.y + (0.35 - eye.y) * lying(scooter),
+    y: eye.y + (0.35 - eye.y) * lying(scooter) + scooter.hop,
     z: scooter.z + Math.cos(heading) * eye.z - Math.sin(heading) * side,
   };
 }
