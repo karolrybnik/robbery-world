@@ -1,10 +1,14 @@
 // Całe ciało gracza w widoku z trzeciej osoby: ten sam rider jeździ (ridePose) i chodzi (walkPose). Wygląd: riderBody.js.
 import * as THREE from 'three';
 import { buildRiderBody } from './riderBody.js';
+import { freeMemory } from './freeMemory.js';
 import { mergeParts } from './scooterParts.js';
+import { lying } from './scooterTricks.js';
 import { STRIDE, bodyPoints, ridePose, walkPose } from './riderPose.js';
 import { SCOOTERS } from './scooterTypes.js';
 import { groundAt } from './pumptrack.js';
+import { createRealRider } from './realRider.js';
+import { riderParts } from './realRiderParts.js';
 
 const toward = (from, to, step) => from + Math.max(-step, Math.min(step, to - from));
 const BACK = new THREE.Vector3(0, 0, 1);
@@ -22,6 +26,7 @@ function stretch(part, from, to) {
 // Ubrany rider: dress(strój) przebiera go (body jest wtedy nowe), apply(poza) ustawia stawy.
 // merged = każda część ciała sklejona w jedną bryłę. Przy wielu postaciach naraz gra rysuje dużo mniej rzeczy.
 export function createRider(outfit, merged = false) {
+  if (riderParts()) return createRealRider(outfit); // dokładna grafika: ciało z Blendera
   const build = (look) => {
     const parts = buildRiderBody(look);
     if (merged) {
@@ -40,12 +45,7 @@ export function createRider(outfit, merged = false) {
     body.position.copy(old.position);
     body.rotation.copy(old.rotation);
     body.visible = old.visible;
-    old.removeFromParent();
-    old.traverse(({ geometry, material }) => { // zwalnia pamięć karty graficznej
-      geometry?.dispose();
-      material?.map?.dispose();
-      material?.dispose();
-    });
+    freeMemory(old);
   }
 
   function apply(pose) {
@@ -69,8 +69,10 @@ export function createRider(outfit, merged = false) {
 }
 
 // update(...) co klatkę ustawia ridera na pojeździe albo na ziemi.
+// merged = to inny gracz albo bot, a nie my.
 export function createBodyModel(scene, outfit, merged = false) {
   const rider = createRider(outfit, merged);
+  const whole = !merged && Boolean(rider.look); // na pojeździe widzimy swoje prawdziwe ręce i nogi także z oczu
   let heading = 0;
   let last = null;
   const walk = { phase: 0, go: 0, run: 0, air: 0, time: 0 };
@@ -82,7 +84,9 @@ export function createBodyModel(scene, outfit, merged = false) {
     body.rotation.y = 0;
     const pose = ridePose(SCOOTERS[scooter.model], scooter);
     bike.group.updateWorldMatrix(true, true);
-    pose.hands = pose.hands.map((grip) => bike.group.worldToLocal(bike.bars.localToWorld(new THREE.Vector3(...grip))).toArray()); // kierownica skręca
+    const toBike = (point) => bike.group.worldToLocal(bike.bars.localToWorld(new THREE.Vector3(...point)));
+    pose.hands = pose.hands.map(([x, y, z]) => toBike(rider.look ? [x, 0, 0] : [x, y, z]).toArray()); // kierownica skręca, a dokładna dłoń obejmuje środek gripu
+    pose.bar = toBike([1, 0, 0]).sub(toBike([0, 0, 0])).toArray();
     rider.apply(pose);
   }
 
@@ -105,15 +109,18 @@ export function createBodyModel(scene, outfit, merged = false) {
 
   return {
     dress: rider.dress,
+    whole,
     neckAt: (target) => rider.head.getWorldPosition(target), // gdzie jest szyja: nad nią wisi nick
     leave() { scene.add(rider.body); }, // zsiada, zanim hulajnoga zniknie ze sceny
     update({ third, riding, player, scooter, bike, yaw, running, dt }) {
       let moved = last ? [player.x - last.x, player.z - last.z] : [0, 0];
       if (player.train) moved = [0, 0]; // na dachu pociągu to on jedzie, a nie my biegniemy
       last = { x: player.x, z: player.z };
-      rider.body.visible = third;
+      const own = !third && riding && whole && lying(scooter) < 0.02; // leżąc po upadku mielibyśmy oczy w swojej nodze
+      rider.body.visible = third || own;
+      rider.look?.(own);
       if (!third || riding) heading = yaw;
-      if (!third) return;
+      if (!third && !own) return;
       if (riding) ride(bike, scooter);
       else onFoot(player, moved, running, dt);
     },

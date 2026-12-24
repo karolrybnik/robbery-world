@@ -1,0 +1,3 @@
+Wnętrza bloków (klatka, winda, mieszkania, biuro, nadbudówka i drzwi): praca własna, zrobione od zera w Blenderze
+skryptem tools/buildInteriors.py. Światło wypalone w Cycles, wzory podłóg narysowane skryptem tools/interiors/pack.py.
+Nic nie zostało pobrane z internetu.

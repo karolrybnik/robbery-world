@@ -1,63 +1,87 @@
-// Pociąg w grze: komendy (klawisz `), wchodzenie na dach (F) i jazda. Liczby: train.js i railway.js.
+// Kolej w grze: pociągi jeżdżą same po prawdziwych torach, komendy (klawisz `), wchodzenie na dach (F) i jazda. Liczby: timetable.js, train.js i railway.js.
 import { runCommand } from './commands.js';
-import { STATIONS, nearestStation } from './railway.js';
-import { besideTrain, callTrain, carPoses, climbDown, climbOn, stepOnTrain, stepTrain, trainBodies } from './train.js';
+import { groundAt } from './pumptrack.js';
+import { nearestStation, rails } from './railway.js';
+import { createTimetable } from './timetable.js';
+import { besideTrain, carPoses, climbDown, climbOn, stepOnTrain, trainBodies } from './train.js';
 import { createTrainModel } from './trainModel.js';
+import { createTrainSound } from './trainSound.js';
 
 const ok = (text) => ({ ok: true, text });
 const COMMANDS = [
   { name: 'spawntrain', help: 'pociąg przyjeżdża na najbliższą stację', run: (game) => ok(game.spawn()) },
-  { name: 'removetrain', help: 'pociąg znika', run: (game) => ok(game.remove()) },
+  { name: 'removetrain', help: 'pociągi znikają albo wracają', run: (game) => ok(game.remove()) },
   { name: 'pomoc', help: 'lista komend', run: () => ok(COMMANDS.map((c) => `${c.name}: ${c.help}`).join(' | ')) },
   { name: 'wyczysc', help: 'czyści okienko', run: () => ok('') },
 ];
+const CLOSE = 260; // z takiej odległości wagony są przeszkodą dla aut i gracza
 
-// commands = okienko komend (commandConsole.js).
-export function createTrainFlow({ scene, input, commands, getPlayer }) {
+// commands = okienko komend (commandConsole.js). audio = dźwięki gry.
+export function createTrainFlow({ scene, input, commands, audio, getPlayer }) {
   const model = createTrainModel(scene);
-  let train = null;
-  let cars = []; // gdzie są teraz wagony
+  const sound = createTrainSound(audio);
+  const timetable = rails().routes.length ? createTimetable() : null;
+  let running = Boolean(timetable);
+  let moving = []; // { train, cars } wszystkich pociągów
 
-  function place(next) {
-    train = next;
-    cars = next ? carPoses(next) : [];
-    model.update(cars);
-  }
-
+  const place = () => {
+    moving = running ? timetable.trains.map((train) => ({ train, cars: carPoses(train) })) : [];
+    model.update(moving.flatMap(({ cars }) => cars), getPlayer());
+  };
   const game = {
     spawn() {
-      const { index, distance } = nearestStation(getPlayer());
-      place(callTrain(index));
-      return `🚆 Pociąg jedzie na stację ${STATIONS[index].name}, ${Math.round(distance)} m od ciebie (stacje są na mapie). Esc zamyka okienko. Przy pociągu F = wejście na dach.`;
+      const station = nearestStation(getPlayer());
+      if (!station) return 'Nie udało się wczytać mapy kolei, więc pociągów dziś nie ma.';
+      running = true;
+      const train = timetable.call(station.name);
+      place();
+      if (!train) return `Tor na stacji ${station.name} jest zajęty. Spróbuj za chwilę.`;
+      return `🚆 Pociąg ${rails().routes[train.route].name} jedzie na stację ${station.name}, ${Math.round(station.distance)} m od ciebie (stacje są na mapie). Przy pociągu F = wejście na dach.`;
     },
     remove() {
-      place(null);
-      return 'Pociąg zniknął';
+      running = Boolean(timetable) && !running;
+      place();
+      return running ? 'Pociągi znowu jeżdżą' : 'Pociągi zniknęły. Wpisz removetrain jeszcze raz, a wrócą.';
     },
   };
   commands.enable((line) => runCommand(game, line, COMMANDS), 'Wpisz spawntrain i naciśnij Enter, a przyjedzie pociąg. Wszystkie komendy: pomoc.');
 
-  const near = (player) => Boolean(train) && (Boolean(player.train) || besideTrain(cars, player));
+  // Pociąg, na którym jesteśmy albo przy którym stoimy.
+  const near = (player) => (player.train ? moving.find(({ train }) => train.id === player.train.id) : moving.find(({ cars }) => besideTrain(cars, player)));
 
   return {
     spawn: game.spawn,
+    get gates() { return running ? timetable.gates : []; },
     // Auta i ludzie stają przed pociągiem, a hulajnoga się od niego odbija.
-    get bodies() { return train ? trainBodies(train) : []; },
+    get bodies() {
+      const { x, z } = getPlayer();
+      return moving.flatMap(({ train, cars }) => trainBodies(train, cars.filter((car) => Math.hypot(car.x - x, car.z - z) < CLOSE)));
+    },
     step(dt) {
       commands.check();
-      if (train) place(stepTrain(train, dt));
+      if (!running) return void sound.update([], getPlayer(), []);
+      timetable.step(dt, getPlayer());
+      place();
+      sound.update(moving, getPlayer(), timetable.gates);
     },
     // Na dachu: krok razem z pociągiem. null = gracz nie jest na pociągu.
     walk(player, dt) {
-      if (!train || !player.train) return null;
-      const next = stepOnTrain(player, input, dt, cars);
+      if (!player.train) return null;
+      const one = near(player);
+      if (!one) return { ...player, train: undefined }; // pociąg zniknął: spadamy na ziemię
+      const next = stepOnTrain(player, input, dt, one.cars, groundAt);
       input.yaw += next.turn; // w zakręcie głowa skręca razem z wagonem
+      if (next.player.train) next.player.train.id = one.train.id;
       return next.player;
     },
     // F: na dach albo na dół. null = pociągu tu nie ma.
     climb(player) {
-      if (!near(player)) return null;
-      return player.train ? climbDown(player, cars) : climbOn(player, cars);
+      const one = near(player);
+      if (!one) return null;
+      if (player.train) return climbDown(player, one.cars);
+      const up = climbOn(player, one.cars, groundAt);
+      up.train.id = one.train.id;
+      return up;
     },
     hint(player) {
       if (!near(player)) return null;

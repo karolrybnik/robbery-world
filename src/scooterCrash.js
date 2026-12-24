@@ -1,6 +1,6 @@
 // Zderzenia hulajnogi: kiedy uderzenie w ścianę albo auto kończy się wywrotką i jak długo ekran jest biały.
 // Same liczby, bez grafiki.
-import { CARS } from './marokoLife.js';
+import { bodyOf } from './marokoLife.js';
 import { fallDown } from './scooterTricks.js';
 
 export const CRASH = {
@@ -24,7 +24,7 @@ export function hitCar(scooter, car, from) {
   const side = (from.x - car.x) * cos - (from.z - car.z) * sin; // + = po prawej
   const speed = scooter.speed * scooter.boost;
   const turn = scooter.heading - car.heading;
-  const frontal = Math.abs(along) - CARS.halfLength > Math.abs(side) - CARS.halfWidth; // przód albo tył auta, a nie bok
+  const frontal = Math.abs(along) - bodyOf(car).halfLength > Math.abs(side) - bodyOf(car).halfWidth; // przód albo tył auta, a nie bok
   const closing = frontal
     ? -Math.sign(along) * (speed * Math.cos(turn) - car.speed)
     : Math.sign(side) * speed * Math.sin(turn);

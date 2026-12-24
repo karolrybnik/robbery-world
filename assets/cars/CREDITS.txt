@@ -1,0 +1,3 @@
+rybnik.glb (auta i autobus): nasze modele, zbudowane od zera w Blenderze skryptem tools/buildCars.py.
+rescue.glb (straż pożarna, karetka, nosze i hełm): nasze modele z Blendera, skrypt tools/buildRescue.py.
+Pozostałe auta: Kenney Car Kit, licencja w License.txt.

@@ -13,7 +13,6 @@ export const tube = (r, length) => new THREE.CylinderGeometry(r, r, length, 12);
 export function buildFrame(group, front, { brand, look }) {
   const black = plainMaterial(0x1c1c1f, { roughness: 0.6 });
   const rubber = plainMaterial(0x0d0d0e, { roughness: 0.95 });
-  const grey = plainMaterial(0x5b5f66, { metalness: 0.5, roughness: 0.4 });
   const body = plainMaterial(look.body, { roughness: 0.55 });
   const accent = plainMaterial(look.accent, { metalness: 0.3, roughness: 0.4 });
   const stem = plainMaterial(look.stem, { metalness: 0.3, roughness: 0.45 });
@@ -22,11 +21,8 @@ export function buildFrame(group, front, { brand, look }) {
   const R = look.wheel;
   const side = look.tire / 2 + 0.028; // wahacze tuż obok opony
 
-  // Koło z obręczą i tarczą, wahacze i sprężyny po bokach, błotnik. Lekka hulajnoga ma tylko cienki widelec.
-  const addWheel = (parent, z, back) => {
-    addPart(parent, tube(R, look.tire), rubber, 0, R, z, 0, 0, Math.PI / 2);
-    addPart(parent, tube(R * 0.62, look.tire + 0.006), grey, 0, R, z, 0, 0, Math.PI / 2);
-    addPart(parent, tube(R * 0.3, look.tire + 0.016), look.slim ? accent : black, 0, R, z, 0, 0, Math.PI / 2);
+  // Wahacze i sprężyny po bokach koła, błotnik. Lekka hulajnoga ma tylko cienki widelec. Koła robi rideWheels.js.
+  const addArms = (parent, z, back) => {
     for (const x of [-side, side]) {
       if (look.slim) addPart(parent, box(0.018, 0.03, 0.2), body, x, R + 0.02, z - back * 0.09, back * 0.2);
       else {
@@ -36,8 +32,8 @@ export function buildFrame(group, front, { brand, look }) {
     }
     addPart(parent, box(look.tire + 0.025, 0.02, 0.26), black, 0, R * 2 + 0.035, z, back * 0.12);
   };
-  addWheel(front, 0, -1);
-  addWheel(group, WHEEL_Z, 1);
+  addArms(front, 0, -1);
+  addArms(group, WHEEL_Z, 1);
 
   // Podest z matą, na którym się stoi, i światło z tyłu.
   const thick = look.slim ? 0.06 : 0.09;

@@ -20,7 +20,12 @@ function prepare(model) {
     if (!part.isMesh) return;
     part.material = Array.isArray(part.material) ? part.material.map(fixMaterial) : fixMaterial(part.material);
     part.castShadow = true;
-    part.frustumCulled = false; // ruszająca się postać i tak jest mała
+    // Stały zapas na wyciągnięte ręce, krok i przewrót. Bez liczenia kości co klatkę.
+    if (part.isSkinnedMesh) {
+      part.geometry.computeBoundingSphere();
+      part.boundingSphere = part.geometry.boundingSphere.clone();
+      part.boundingSphere.radius += MODEL_HEIGHT;
+    }
   });
   return model;
 }
@@ -104,5 +109,6 @@ export function playMotion(model, motion) {
   if (!next) return;
   model.actions[model.motion]?.fadeOut(0.2);
   next.reset().fadeIn(0.2).play();
+  if (model.phase) next.time = model.phase * next.getClip().duration; // każdy w innym momencie kroku
   model.motion = motion;
 }

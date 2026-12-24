@@ -46,7 +46,9 @@ function buildName(wall, x, y, width) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  addPart(wall, new THREE.PlaneGeometry(width, width / 2), new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.9 }), x, y, 0.05).castShadow = false;
+  const plate = addPart(wall, new THREE.PlaneGeometry(width, width / 2), new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.9 }), x, y, 0.05);
+  plate.castShadow = false;
+  plate.userData.own = true;
 }
 
 export function dressOrzepowicka18(scene, building, ring) {
@@ -56,6 +58,12 @@ export function dressOrzepowicka18(scene, building, ring) {
   const inward = 0.4; // drzwi trochę bliżej rogu, żeby nie zasłaniał ich szyld STUDIO
   for (const at of [STAIRS_AT * length - inward, (1 - STAIRS_AT) * length + inward]) buildEntrance(group, x(at));
   addPart(group, box(0.14, building.h, 0.12), plainMaterial(0xe8e8e4), x(length / 2), building.h / 2, 0.06); // rynna
+  addBlockAddress(scene, building, ring);
+}
+
+export function addBlockAddress(scene, building, ring) {
+  const front = frontEdge(building, ring);
+  const length = lengthOf(front);
   for (const edge of edgesOf(ring)) {
     const near = [edge[0] === front[1], edge[1] === front[0]]; // boki, które stykają się ze ścianą od ulicy
     if (!near.includes(true) || lengthOf(edge) > length / 2) continue;

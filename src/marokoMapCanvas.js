@@ -3,8 +3,10 @@
 import { drawArrow } from './mapScreen.js';
 import { toPoints } from './marokoMap.js';
 import { PARKING } from './scooterFleet.js';
-import { STATIONS, railPoint } from './railway.js';
+import { rails } from './railway.js';
 import { PARK } from './skatepark.js';
+import { court, worldPoint } from './campus.js';
+import { STADIUM } from './stadium.js';
 import { SCOOTERS } from './scooterTypes.js';
 import { MAX_ZOOM, START_ZOOM, boundsOf, districtView, labelSpots, pickLabels, toScreen, toWorld } from './marokoStreets.js';
 
@@ -18,7 +20,9 @@ export function createMapCanvas({ canvas, map, getPlayer, getFleet, getYaw, getP
   const bounds = boundsOf(map.wall);
   const spots = labelSpots(map.roads);
   const districts = [...DISTRICTS, ...map.districts.filter((d) => !DISTRICTS.some(({ name }) => name === d.name))];
-  const signs = [...map.buildings.filter((b) => b.sign), { p: [1180, -120], sign: 'PUMPTRACK' }, { p: [PARK.x, PARK.z], sign: 'SKATEPARK' }];
+  const signs = [...map.buildings.filter((b) => b.sign), { p: [1180, -120], sign: 'PUMPTRACK' }, { p: [PARK.x, PARK.z], sign: 'SKATEPARK' },
+    {p:court.slice(0,2),sign:'KAMPUS • BOISKO'},{p:STADIUM.slice(0,2),sign:'STADION MIEJSKI'}];
+  const pitch=[[-15,-22],[15,-22],[15,22],[-15,22]].flatMap(([x,z])=>worldPoint(court,x,z));
   let look = { zoom: 1, center: null }; // zoom 1 = całe miasto
   let moved = 0; // ile pikseli przesunęła się wciśnięta myszka
 
@@ -91,6 +95,14 @@ export function createMapCanvas({ canvas, map, getPlayer, getFleet, getYaw, getP
     trace(ctx, v, map.skatepark);
     ctx.fillStyle = '#d1d5db';
     ctx.fill();
+    for (const [ring, color] of map.sports ?? []) {
+      trace(ctx, v, ring);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    trace(ctx,v,pitch);
+    ctx.fillStyle='#a64c59';
+    ctx.fill();
     ctx.strokeStyle = COLORS.track;
     ctx.lineWidth = Math.max(1.2, 5 * v.scale);
     for (const track of map.tracks) {
@@ -98,14 +110,16 @@ export function createMapCanvas({ canvas, map, getPlayer, getFleet, getYaw, getP
       ctx.stroke();
     }
     // Tory: czarna linia z białymi kreskami.
-    trace(ctx, v, map.rails);
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = Math.max(3, 3.4 * v.scale);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth *= 0.5;
-    ctx.setLineDash([8, 8]);
-    ctx.stroke();
+    const lines = rails().tracks.filter((t) => t.main || (close && !t.old));
+    for (const [color, wide, dash] of [['#111827', 1, []], ['#ffffff', 0.5, [8, 8]]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(3, 3 * v.scale) * wide;
+      ctx.setLineDash(dash);
+      for (const { flat } of lines) {
+        trace(ctx, v, flat);
+        ctx.stroke();
+      }
+    }
     ctx.setLineDash([]);
     ctx.fillStyle = COLORS.building;
     for (const b of close ? map.find.buildings.inBox(seen) : []) {
@@ -132,8 +146,7 @@ export function createMapCanvas({ canvas, map, getPlayer, getFleet, getYaw, getP
       write(ctx, d.name, at.x, at.y, 0, '#7c3aed');
     }
     ctx.font = 'bold 13px system-ui, sans-serif';
-    for (const { name, s } of STATIONS) {
-      const { x, z } = railPoint(s);
+    for (const { name, x, z } of rails().stations) {
       const at = toScreen(v, x, z);
       write(ctx, `🚆 ${name}`, at.x, at.y - 12, 0, '#1e3a8a');
     }

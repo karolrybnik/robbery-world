@@ -1,3 +1,7 @@
 Postacie: "Ultimate Animated Character Pack" (Nov 2019) od Quaternius (https://quaternius.com).
 Pobrane z OpenGameArt: https://opengameart.org/content/animated-characters-pack
 Licencja CC0 (wolno używać za darmo, bez podpisu).
+
+Przechodnie w katalogu rybnik/: zbudowani skryptem tools/buildPeople.py w Blenderze dodatkiem MPFB (https://extensions.blender.org/add-ons/mpfb/).
+Ciała, ubrania, włosy i skóry: "MakeHuman system assets" (http://www.makehumancommunity.org), licencja CC0. Kolory ubrań i ruch są nasze.
+Gracz w katalogu rider/: z tego samego dodatku i tej samej paczki (CC0), skrypt tools/buildRider.py. Kaski, bluzy, plecak i pozostałe przeróbki są nasze.

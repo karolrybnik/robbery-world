@@ -13,6 +13,14 @@ export const LOOKS = {
   franklin: ['Casual_Male'], // Franklin, kolega na napady (telefon); w zielonej koszulce
 };
 export const SWAT_LOOK = 'BlueSoldier_Male'; // SWAT: model policjanta z hełmem, przemalowany na czarno
+// Przechodnie z Blendera (assets/people/rybnik/<name>.glb, tylko w nowej grafice). pace = jak szybko chodzą na tle innych.
+export const STREET_PEOPLE = [
+  ['anna'], ['jan'], ['zofia', .68], ['adam'], ['ola'], ['stefan'], ['ewa'], ['minh'], ['henryk', .7],
+  ['kasia'], ['kuba'], ['grace'], ['marek'], ['piotr'],
+  ['magda'], ['dawid'], ['maja', .74], ['tadeusz', .75], ['samuel'], ['halina', .7], ['bartek'], ['olek', .76],
+].map(([name, pace = .92]) => ({ name, pace }));
+export const RESCUERS = ['strazak', 'ratownik', 'ratowniczka']; // załoga straży i karetki (rescueFlow.js), nie chodzą po ulicy
+export const streetPace = (index) => STREET_PEOPLE[index % STREET_PEOPLE.length].pace;
 export const ALL_LOOKS = [...new Set(Object.values(LOOKS).flat())];
 
 export const AGGRESSIVE_SHIRT = 0xb91c1c;
@@ -33,10 +41,12 @@ export function lookFor(kind, rng) {
   return pick(LOOKS[kind] ?? LOOKS.calm, rng);
 }
 
-// Który ruch pokazać: celowanie, cios, chód albo stanie. attackCooldown = przerwa między ciosami.
+// Który ruch pokazać: celowanie, cios, chód, postawa z przystanku (pose, waiters.js) albo stanie. attackCooldown = przerwa między ciosami.
 export function motionOf(npc, attackCooldown) {
+  if (npc.bike) return 'bike'; // rowerzysta trzyma kierownicę, nawet gdy się przewróci
   if (npc.mode === 'down') return 'idle';
   if (npc.aiming) return 'shoot';
   if (npc.cooldown > attackCooldown - 0.5) return 'punch';
-  return npc.moving ? 'walk' : 'idle';
+  if (npc.pose === 'carry') return 'carry'; // niesie nosze
+  return npc.moving ? 'walk' : npc.pose ?? 'idle';
 }

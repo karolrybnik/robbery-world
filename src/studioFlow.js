@@ -12,6 +12,7 @@ import { STAGE, buildStudioDoor, buildStudioRoom } from './studioRoom.js';
 const SPIN = 0.5; // jak szybko obraca się podest (radiany na sekundę)
 const LEAVE = 0.6; // tyle sekund rozjaśnia się obraz po wyjściu
 
+const FLAT = { y: 0, pitch: 0, roll: 0 }; // podest, a nie teren miasta
 const ME = 'postac'; // na liście obok hulajnóg
 
 // models = modele z SCOOTERS, które stoją na mapie, outfit = strój postaci.
@@ -57,7 +58,7 @@ export function createStudio({ scene, input, models, outfit, onChange, onDress, 
       const stage = new THREE.Group();
       stage.position.y = STAGE;
       room.add(stage);
-      shown.set(model, { stage, model: createScooterModel(stage, SCOOTERS[model]), scooter: createScooter({ x: 0, z: 0, heading: 0, model }) });
+      shown.set(model, { stage, model: createScooterModel(stage, SCOOTERS[model], () => FLAT), scooter: createScooter({ x: 0, z: 0, heading: 0, model }) });
       shown.get(model).model.setUp(setups[model]);
     }
     note.textContent = SCOOTERS[model].name;

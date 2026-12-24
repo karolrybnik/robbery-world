@@ -1,9 +1,13 @@
 // Duży pumptrack na kampusie: trasa w kółko, górki, hopki i wysokie zakręty (bandy). Same liczby, bez grafiki.
-// Reszta mapy jest płaska. Wysokość zależy tylko od miejsca, więc u innych graczy górki działają same, bez serwera.
+// Do wysokości gruntu dodajemy lokalną wysokość toru, tak samo u każdego gracza.
 import { closestOnSegment, toPoints } from './marokoMap.js';
 import { centerLine } from './track.js';
 import { onRamp, rampHeight } from './ramp.js';
 import { parkHeight } from './skatepark.js';
+import { railHeight } from './railway.js';
+import { stadiumHeight } from './stadium.js';
+import { depthAt } from './lake.js';
+import { terrainAt,roadSlope } from './terrain.js';
 
 export const PUMP = {
   half: 2.5, // pół szerokości asfaltu (metry)
@@ -102,24 +106,45 @@ function nearest(x, z) {
   return { height: mix('height'), bank: mix('bank'), side: Math.sign(right) * distance };
 }
 
-// Wysokość ziemi w tym miejscu (poza pumptrackiem, skateparkiem i wielką rampą zawsze 0).
+// Lokalne przeszkody są nałożone na wysokości NMT.
 export function groundAt(x, z) {
   const spot = nearest(x, z);
-  if (!spot) return onRamp(x, z) ? rampHeight(x, z) : parkHeight(x, z);
+  if (!spot) return onRamp(x, z) ? rampHeight(x, z) : terrainAt(x,z)+parkHeight(x, z)+stadiumHeight(x, z)+railHeight(x, z)-depthAt(x, z); // pod wodą stoi się na dnie
   const { half, slope, base, berm } = PUMP;
   const side = Math.max(-half, Math.min(half, spot.side));
   const outside = -Math.sign(spot.bank) * side; // zakręt w prawo: wyżej jest lewa strona
   const top = base + spot.height + Math.abs(spot.bank) * berm * smooth((outside + half) / (2 * half));
-  return top * (1 - smooth((Math.abs(spot.side) - half) / slope));
+  return terrainAt(x,z) + top * (1 - smooth((Math.abs(spot.side) - half) / slope));
+}
+
+// To samo miejsce, height metrów nad ziemią. y liczymy jak w całej scenie: od poziomu startu.
+export const aboveGround = ({ x, z }, height = 0) => ({ x, y: groundAt(x, z) + height, z });
+
+const RAY_STEP = 2; // co tyle metrów sprawdzamy, czy jesteśmy już pod ziemią (tak gęsta jest siatka terenu)
+
+// Po ilu metrach prosta z from w kierunku dir wbija się w ziemię (najwyżej range).
+export function groundDistance(from, dir, range) {
+  const over = (t) => from.y + dir.y * t - groundAt(from.x + dir.x * t, from.z + dir.z * t);
+  let [t, high] = [0, over(0)];
+  if (high <= 0) return 0;
+  while (t < range) {
+    const next = Math.min(range, t + RAY_STEP);
+    const low = over(next);
+    if (low <= 0) return t + ((next - t) * high) / (high - low);
+    [t, high] = [next, low];
+  }
+  return range;
 }
 
 // Jak stoi hulajnoga na górce: y = wysokość, pitch = przód w górę, roll = przechył w lewo (radiany).
 export function slopeAt({ x, z, heading }) {
+  const y=groundAt(x,z);
+  if(y===terrainAt(x,z) && !nearest(x,z))return {y,...roadSlope({x,z,heading},1)};
   const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
   const reach = 0.5;
   const [front, back] = [groundAt(x - sin * reach, z - cos * reach), groundAt(x + sin * reach, z + cos * reach)];
   const [right, left] = [groundAt(x + cos * reach, z - sin * reach), groundAt(x - cos * reach, z + sin * reach)];
-  return { y: groundAt(x, z), pitch: Math.atan(front - back), roll: Math.atan(right - left) };
+  return { y, pitch: Math.atan(front - back), roll: Math.atan(right - left) };
 }
 
 // O ile lepiej trzymają się koła (1 = jak na zwykłej ulicy).

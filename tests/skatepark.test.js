@@ -6,7 +6,7 @@ import { PARK, RAMPS, arcLength, fromPark, onSkatepark, parkHeight, parkSpot, to
 import { MAX_LAUNCH, followHills } from '../src/hillJump.js';
 import { closeTo, createWalls, insidePolygon, toPoints } from '../src/marokoMap.js';
 import { walkNetwork } from '../src/marokoLife.js';
-import { RAILS } from '../src/railway.js';
+import { rails, setRails } from '../src/railway.js';
 import { createScooter, stepScooter } from '../src/scooter.js';
 import { stepTricks } from '../src/scooterTricks.js';
 
@@ -44,7 +44,7 @@ test('przeliczanie miejsc w parku działa w obie strony', () => {
   assert.ok(onSkatepark(at.x, at.z) && !onSkatepark(...Object.values(fromPark(60, 0))));
 });
 
-test('skatepark jest obok pumptracka i nie stoi na niczym innym', () => {
+test('skatepark jest na wschód od kampusu, poza boiskiem, rzeką i zabudową', () => {
   const buildings = map.buildings.map((b) => toPoints(b.p));
   const wall = toPoints(map.wall);
   let gap = Infinity;
@@ -53,8 +53,13 @@ test('skatepark jest obok pumptracka i nie stoi na niczym innym', () => {
     assert.ok(!map.parkings.some((p) => insidePolygon(x, z, toPoints(p))));
     for (let i = 0; i < PATH.length; i += 4) gap = Math.min(gap, Math.hypot(PATH[i].x - x, PATH[i].z - z));
   }
-  assert.ok(gap > REACH && gap < 30, `do pumptracka ${gap} m`);
-  assert.ok(RAILS.every(([x, z]) => !onSkatepark(x, z)));
+  assert.ok(gap > REACH && gap < 350, `do pumptracka ${gap} m`);
+  assert.ok(!onSkatepark(1105,-96) && !onSkatepark(1132,-47));
+  const water=JSON.parse(readFileSync('assets/maps/rybnik.json','utf8')).water
+    .filter(p=>p.some((x,i)=>i%2===0 && Math.abs(x-PARK.x)<100)).map(toPoints);
+  for(const {x,z} of spots(2)) assert.ok(water.every(ring=>!insidePolygon(x,z,ring)));
+  setRails(JSON.parse(readFileSync('assets/maps/rybnik-rails.json','utf8')));
+  assert.ok(rails().tracks.every(({ points }) => points.every(([x, z]) => !onSkatepark(x, z))));
   for (const r of map.roads) {
     const p = toPoints(r.p);
     for (let i = 1; i < p.length; i++) {

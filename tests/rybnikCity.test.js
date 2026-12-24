@@ -2,22 +2,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { boxOf, createGrid } from '../src/grid.js';
-import { TILE_SIZE, createCityWalls, joinCity, splitCity } from '../src/rybnikCity.js';
+import { TILE_SIZE, createCityWalls, joinCity, splitCity, tileKey, wholeCity } from '../src/rybnikCity.js';
 import { SPAWN, closeTo, createWalls, insidePolygon, signedArea, slide, toPoints } from '../src/marokoMap.js';
 import { carNetwork, createLife, stepLife } from '../src/marokoLife.js';
 import { nearestStreet } from '../src/marokoStreets.js';
 import { landing } from '../src/hall18.js';
 import { PATH, withPumptrack } from '../src/pumptrack.js';
-import { railPoint, withRailway } from '../src/railway.js';
+import { rails, withRailway } from '../src/railway.js';
 import { withSkatepark } from '../src/skatepark.js';
 import { centerLine } from '../src/track.js';
 import { RAMP } from '../src/ramp.js';
-import { COUNTERS, DOOR, SHELVES, shopFrame, wallParts } from '../src/praktiker.js';
+import { COUNTERS, DOOR, SHELVES, shopArrival, shopFrame, wallParts } from '../src/praktiker.js';
+import { bridge, court, worldPoint } from '../src/campus.js';
 
 const read = (name) => JSON.parse(readFileSync(`assets/maps/${name}.json`, 'utf8'));
 const center = read('maroko-nowiny');
 const rest = read('rybnik');
-const city = joinCity(withRailway(withSkatepark(withPumptrack(center))), rest);
+const city = withRailway(joinCity(withSkatepark(withPumptrack(center)), rest), read('rybnik-rails'));
 const walls = createCityWalls(city);
 const border = toPoints(city.wall);
 const district = (name) => city.districts.find((d) => d.name === name);
@@ -66,6 +67,15 @@ test('dom, ulica i drzewo trafiają do kwadratów i nic nie ginie', () => {
   assert.equal(count('parkings'), city.parkings.length);
   const meters = (roads) => roads.reduce((sum, { p }) => { for (let i = 2; i < p.length; i += 2) sum += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return sum; }, 0);
   assert.ok(Math.abs(meters(tiles.flatMap((t) => t.roads)) - meters(city.roads)) < 1);
+});
+
+test('puste pola i środek Zalewu też mają swoje kwadraty (dla odbić w wodzie)', () => {
+  const keys = wholeCity(city);
+  assert.equal(new Set(keys).size, keys.length);
+  const tiles = splitCity(city, keys);
+  assert.ok(!splitCity(city).has(tileKey(-1600, -4400)) && tiles.has(tileKey(-1600, -4400)), 'środek Zalewu');
+  assert.ok(tiles.size < 6000, `${tiles.size} kwadratów`);
+  for (const ring of city.water) for (let i = 0; i < ring.length; i += 2) assert.ok(tiles.has(tileKey(ring[i], ring[i + 1])));
 });
 
 test('ściany liczone po kawałku są takie same jak liczone naraz', () => {
@@ -118,8 +128,11 @@ test('auta i ludzie są też w dalekiej dzielnicy, a ulica ma nazwę', () => {
   assert.equal(nearestStreet(x, z, city.find.roads.near(x, z, 25)), nearestStreet(x, z, city.roads));
 });
 
-test('nowe domy i drzewa nie stoją na torach ani na pumptracku', () => {
-  const spots = [...Array.from({ length: 400 }, (_, i) => railPoint(i * 5)), ...PATH];
+test('domy i drzewa nie stoją na głównych torach ani na pumptracku', () => {
+  const main = rails().tracks.filter((t) => t.main && !t.bridge && !t.tunnel).flatMap(({ points }) => points.map(([x, z]) => ({ x, z })));
+  const borderOnly = createWalls({ wall: city.wall, buildings: [], trees: [] }); // tory wyjeżdżają z miasta przez mur
+  const spots = [...main.filter(({ x, z }, i) => i % 3 === 0 && insidePolygon(x, z, border) && !closeTo(x, z, borderOnly, 9)), ...PATH];
+  assert.ok(spots.length > 1500);
   for (const { x, z } of spots) {
     assert.ok(!closeTo(x, z, walls, 0.9), `${x}, ${z}`);
     assert.ok(!city.find.buildings.near(x, z).some((b) => insidePolygon(x, z, toPoints(b.p))));
@@ -145,8 +158,24 @@ test('opuszczony Praktiker stoi przy Żorskiej 16 i można pod niego podjechać'
   const [shop] = shops;
   assert.equal(shop.sign, 'OPUSZCZONY PRAKTIKER');
   assert.ok(Math.hypot(shop.p[0] - 2845, shop.p[1] - 777) < 100);
-  const spot = landing({ x: 2855, z: 845 }, city, walls); // parking przed wejściem
-  assert.ok(Math.hypot(spot.x - 2855, spot.z - 845) < 15);
+  const {x,z,heading}=shopArrival(shop);
+  const spot=landing({x,z},city,walls);
+  assert.ok(Math.hypot(spot.x-x,spot.z-z)<15 && z<740);
+  const {at,length}=shopFrame(shop);
+  const [a,b]=at(length/2,33);
+  const end=slide({x,z},-57*Math.sin(heading),-57*Math.cos(heading),walls,.5);
+  assert.ok(Math.hypot(end.x-a,end.z-b)<.1);
+  for(let u=-44;u<=90;u++) assert.ok(!closeTo(...at(u,33),walls,.6));
+});
+
+test('przez Most Zakochanych i obie furtki boiska można przejechać, przez barierki nie',()=>{
+  for(const [frame,extent,side] of [[bridge,13,1.6],[court,17,22]]){
+    const [x,z]=worldPoint(frame,-extent,0),[a,b]=worldPoint(frame,extent,0);
+    const end=slide({x,z},a-x,b-z,walls,.5);
+    assert.ok(Math.hypot(end.x-a,end.z-b)<.1);
+    for(const s of [-1,1])assert.ok(closeTo(...worldPoint(frame,0,s*side),walls,.4));
+  }
+  assert.ok(closeTo(...worldPoint(court,-15,6),walls,.4));
 });
 
 test('do Praktikera wchodzi się i wjeżdża tylko drzwiami, a w środku stoją regały', () => {

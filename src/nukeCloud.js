@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { makeCanvas, plainMaterial } from './builders.js';
 import { NUKE } from './nuke.js';
+import { groundAt } from './pumptrack.js';
 
 const DROP_FROM = 260; // wysokość, z której spada (metry)
 const TOP = 135; // jak wysoko rośnie grzyb przy mocy 5
@@ -158,8 +159,8 @@ export function createNukeCloud(scene) {
       bomb.scale.setScalar(Math.max(0.7, size));
       falling = 0;
       time = Infinity;
-      place.position.set(x, 0, z);
-      bomb.position.set(x, DROP_FROM * spread, z);
+      place.position.set(x, groundAt(x, z), z);
+      bomb.position.set(x, place.position.y + DROP_FROM * spread, z);
     },
     // trail(miejsce) = dym za spadającą bombą.
     update(dt, trail) {
@@ -167,7 +168,7 @@ export function createNukeCloud(scene) {
         falling += dt;
         const k = falling / NUKE.drop;
         bomb.visible = k < 1;
-        bomb.position.y = DROP_FROM * spread * (1 - k * k) + 2;
+        bomb.position.y = place.position.y + DROP_FROM * spread * (1 - k * k) + 2;
         bomb.rotation.y += dt * 3;
         trail({ x: bomb.position.x, y: bomb.position.y + 5 * size, z: bomb.position.z });
         if (k < 1) return;

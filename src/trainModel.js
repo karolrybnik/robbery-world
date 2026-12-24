@@ -1,94 +1,70 @@
-// Wygląd kolei: tory z podkładami, perony z daszkiem i tablicą, oraz pociąg z prostych klocków.
+// Wygląd pociągów: wagony z pliku assets/trains/rybnik.glb (Blender, tools/buildTrains.py), a na niskiej grafice proste klocki.
+// Wszystkie wagony jednego rodzaju to jeden zbiór kopii, więc karta graficzna rysuje je naraz.
 import * as THREE from 'three';
-import { makeSignTexture, plainMaterial } from './builders.js';
-import { texturedMaterial } from './textures.js';
-import { TILE } from './surfaces.js';
-import { createBatch, flatTriangle } from './batch.js';
-import { addPart } from './scooterParts.js';
-import { box } from './scooterFrame.js';
-import { LENGTH, PLATFORM, RAIL, STATIONS, railPoint } from './railway.js';
-import { TRAIN } from './train.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { trainModels } from './districtGraphics.js';
+import { material } from './streetCars.js';
 
-// Płaski kawałek wzdłuż toru: od s do t, od left do right metrów w bok.
-function strip(batch, [s, t], [left, right], y, tile, color) {
-  const [a, b, c, d] = [railPoint(s, left), railPoint(s, right), railPoint(t, right), railPoint(t, left)].map(({ x, z }) => [x, z]);
-  flatTriangle(batch, a, b, c, y, tile, color);
-  flatTriangle(batch, a, c, d, y, tile, color);
+const TYPES = ['front', 'middle', 'loco', 'coal'];
+const MOST = 70; // tyle wagonów jednego rodzaju naraz
+const [NEAR, SEEN] = [110, 1100]; // bliżej niż NEAR dokładny model, dalej niż SEEN nie rysujemy
+const PLAIN = { // [szerokość, wysokość, długość, środek y, kolor]
+  front: [[2.85, 2.6, 19, 2.2, 0xe9edef], [2.88, 0.9, 16, 2.1, 0x10151a], [2.88, 0.5, 19, 0.9, 0x123f86], [2.2, 0.6, 15, 0.45, 0x202427]],
+  loco: [[2.95, 2.8, 18.6, 2.2, 0x23553a], [2.98, 0.3, 18.6, 1.45, 0xe6c04a], [2.2, 0.7, 15, 0.5, 0x202427]],
+  coal: [[2.85, 1.8, 13, 2.1, 0x6e3a28], [2.6, 0.2, 12.6, 3.05, 0x17181a], [2, 0.7, 12, 0.7, 0x202427]],
+};
+PLAIN.middle = PLAIN.front.map(([w, h, , y, color]) => [w, h, 17.4, y, color]);
+
+function plainCar(type) {
+  return mergeGeometries(PLAIN[type].map(([w, h, long, y, hex]) => {
+    const part = new THREE.BoxGeometry(w, h, long).translate(0, y, 0);
+    const color = new THREE.Color(hex);
+    part.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: part.attributes.position.count }, () => [color.r, color.g, color.b]).flat(), 3));
+    return part;
+  }));
 }
 
-function addStation(scene, { name, s }) {
-  const middle = railPoint(s, (PLATFORM.near + PLATFORM.far) / 2);
-  const [from, to] = [railPoint(s - 1), railPoint(s + 1)];
-  const group = new THREE.Group(); // X = wzdłuż toru, Z = od toru na zewnątrz
-  group.position.set(middle.x, 0, middle.z);
-  group.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
-  const blue = plainMaterial(0x1e3a8a);
-  for (const x of [-7, 7]) addPart(group, box(0.15, 3, 0.15), blue, x, 1.5, 1.1);
-  addPart(group, box(16, 0.12, 2.4), blue, 0, 3, 0.4); // daszek
-  addPart(group, box(5, 0.1, 0.5), plainMaterial(0x92400e), 0, 0.5, 1); // ławka
-  const board = new THREE.MeshBasicMaterial({ map: makeSignTexture(name, '#1e3a8a', '#ffffff') });
-  for (const way of [1, -1]) { // tablica czytelna z obu stron
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.75), board);
-    sign.position.set(0, 4, 1.1 + way * 0.03);
-    sign.rotation.y = way > 0 ? 0 : Math.PI;
-    group.add(sign);
-  }
-  scene.add(group);
-}
-
-export function buildRailway(scene) {
-  const [stones, wood, steel, platform, line] = Array.from({ length: 5 }, createBatch);
-  for (let s = 0; s < LENGTH; s += 5) {
-    strip(stones, [s, s + 5], [-1.7, 1.7], 0.04, TILE.asfalt, 0xb8aa98);
-    for (const side of [-1, 1]) strip(steel, [s, s + 5], [(side * RAIL.gauge) / 2 - 0.06, (side * RAIL.gauge) / 2 + 0.06], 0.1, 1);
-    for (let k = 0; k < 5; k++) strip(wood, [s + k, s + k + 0.3], [-1.25, 1.25], 0.07, 1);
-  }
-  const { near, far, length } = PLATFORM;
-  for (const station of STATIONS) {
-    for (let k = -length / 2; k < length / 2; k += 5) {
-      const part = [station.s + k, station.s + k + 5];
-      strip(platform, part, [near, far], 0.06, TILE.kostka);
-      strip(line, part, [near + 0.4, near + 0.6], 0.09, 1);
-    }
-    addStation(scene, station);
-  }
-  stones.addTo(scene, texturedMaterial('asfalt', 1, 1));
-  wood.addTo(scene, plainMaterial(0x5b4636));
-  steel.addTo(scene, plainMaterial(0xc3c9d1, { roughness: 0.4, metalness: 0.4 }));
-  platform.addTo(scene, texturedMaterial('kostka', 1, 1));
-  line.addTo(scene, plainMaterial(0xfacc15));
-}
-
-function buildWagon(index) {
-  const wagon = new THREE.Group(); // przód = -Z
-  const { width, length, roof, cars } = TRAIN;
-  const [body, dark, orange, grey] = [plainMaterial(0xf1f5f9, { roughness: 0.5 }), plainMaterial(0x111827, { roughness: 0.3 }), plainMaterial(0xf59e0b), plainMaterial(0x4b5563)];
-  addPart(wagon, box(width, roof - 0.85, length), body, 0, (roof + 0.75) / 2, 0);
-  addPart(wagon, box(width + 0.04, 0.8, length - 2), dark, 0, 2.4, 0); // okna
-  addPart(wagon, box(width + 0.04, 0.3, length - 0.1), orange, 0, 1.2, 0);
-  addPart(wagon, box(width - 0.1, 0.1, length), grey, 0, roof - 0.05, 0); // dach, po którym się chodzi
-  for (const z of [-6, 6]) addPart(wagon, box(1.9, 0.7, 2.6), dark, 0, 0.45, z); // wózki z kołami
-  const end = index === 0 ? 1 : index === cars - 1 ? -1 : 0; // kabiny na obu końcach
-  if (end) {
-    addPart(wagon, box(width - 0.5, 1, 0.1), dark, 0, 2.5, end * (length / 2 + 0.02));
-    for (const side of [-1, 1]) addPart(wagon, box(0.3, 0.2, 0.1), new THREE.MeshBasicMaterial({ color: 0xfff7cc }), side * 0.95, 1.6, end * (length / 2 + 0.05));
-  }
-  return wagon;
+function createStock(scene) {
+  const model = (name) => trainModels()?.getObjectByName(name)?.geometry;
+  const copies = (geometry, finish) => {
+    const mesh = new THREE.InstancedMesh(geometry, finish, MOST);
+    mesh.count = 0;
+    mesh.frustumCulled = false; // wagony są rozrzucone po całym mieście
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  };
+  const simple = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+  return new Map(TYPES.map((type) => {
+    if (model(type)) return [type, [copies(model(type), material()), copies(model(`${type}-far`), material())]];
+    const one = copies(plainCar(type), simple);
+    return [type, [one, one]];
+  }));
 }
 
 export function createTrainModel(scene) {
-  let wagons = null; // budujemy dopiero, gdy pociąg pierwszy raz przyjedzie
+  let stock = null;
+  const [place, spin, spot, one] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(1, 1, 1)];
+  const turn = new THREE.Euler(0, 0, 0, 'YXZ');
   return {
-    // poses = carPoses(...) albo [], gdy pociągu nie ma.
-    update(poses) {
-      if (!poses.length && !wagons) return;
-      wagons ??= Array.from({ length: TRAIN.cars }, (_, i) => buildWagon(i));
-      wagons.forEach((wagon, i) => {
-        if (!poses[i]) return void wagon.removeFromParent();
-        scene.add(wagon);
-        wagon.position.set(poses[i].x, 0, poses[i].z);
-        wagon.rotation.y = poses[i].heading;
-      });
+    // cars = wagony wszystkich pociągów (carPoses).
+    update(cars, player) {
+      stock ??= createStock(scene);
+      const all = new Set([...stock.values()].flat());
+      for (const mesh of all) mesh.count = 0;
+      for (const { type, x, y, z, heading, pitch, hidden } of cars) {
+        const far = Math.hypot(x - player.x, z - player.z);
+        if (hidden || far > SEEN) continue;
+        const back = type === 'back'; // ostatni wagon to ten sam model co pierwszy, tylko odwrócony
+        const mesh = stock.get(back ? 'front' : type)[far < NEAR ? 0 : 1];
+        if (mesh.count >= MOST) continue;
+        turn.set(back ? -pitch : pitch, back ? heading + Math.PI : heading, 0);
+        mesh.setMatrixAt(mesh.count++, place.compose(spot.set(x, y, z), spin.setFromEuler(turn), one));
+      }
+      for (const mesh of all) {
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
     },
   };
 }

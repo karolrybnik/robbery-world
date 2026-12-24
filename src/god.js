@@ -1,5 +1,6 @@
 // Boskie opcje (tryb Boga z tajnej ciężarówki): lista 450 rzeczy, które może robić tylko Bóg. Same dane, bez grafiki.
 // pick = ustawia coś w świecie (field = value, drugie kliknięcie wyłącza), act = robi coś raz (godFlow.js).
+import { aboveGround, groundDistance } from './pumptrack.js';
 
 const COLORS = [
   ['czerwony', '#ef2b2b'], ['pomarańczowy', '#ff8a1f'], ['żółty', '#ffd91f'], ['limonkowy', '#a8ec1c'], ['zielony', '#1fae3d'],
@@ -110,9 +111,11 @@ export function findPlace(map, name) {
   return { x: points[middle], z: points[middle + 1] };
 }
 
-// W jakie miejsce na ziemi patrzy Bóg (najdalej far metrów od niego).
+// W jakie miejsce na ziemi patrzy Bóg (najdalej far metrów od niego). y = ile jest nad ziemią.
 export function lookSpot({ x, y, z }, yaw, pitch, far = 320) {
-  const away = pitch < -0.02 ? Math.min(far, y / Math.tan(-pitch)) : far * 0.6;
+  const flat = Math.cos(pitch);
+  const dir = { x: -Math.sin(yaw) * flat, y: Math.sin(pitch), z: -Math.cos(yaw) * flat };
+  const away = pitch < -0.02 ? groundDistance(aboveGround({ x, z }, y), dir, far / flat) * flat : far * 0.6;
   return { x: x - Math.sin(yaw) * away, z: z - Math.cos(yaw) * away };
 }
 

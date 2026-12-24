@@ -5,7 +5,7 @@ const LOUDNESS = 1.5; // głośność całej hulajnogi
 
 const SHOTS = 10; // tyle strzałów na sekundę
 
-const hissing = (data) => {
+export const hissing = (data) => {
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 };
 
@@ -24,7 +24,7 @@ const shooting = (data, rate) => {
 };
 
 // Dwie sekundy dźwięku w kółko. fill(dane, próbki na sekundę) rysuje jego kształt.
-function makeLoop(ctx, fill) {
+export function makeLoop(ctx, fill) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   fill(buffer.getChannelData(0), ctx.sampleRate);
   const node = ctx.createBufferSource();

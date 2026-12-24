@@ -17,6 +17,7 @@ const TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.glb': 'model/gltf-binary',
   '.mp3': 'audio/mpeg',
 };
 
@@ -48,4 +49,5 @@ new WebSocketServer({ server, path: '/ws', maxPayload: 8192 }).on('connection', 
   socket.on('error', (error) => console.warn('Błąd połączenia gracza:', error.message));
 });
 
-server.listen(port, () => console.log(`Gra działa: http://localhost:${port}`));
+const host = process.argv.includes('--local') ? '127.0.0.1' : undefined;
+server.listen(port, host, () => console.log(`Gra działa: http://${host ?? 'localhost'}:${port}`));

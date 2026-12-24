@@ -1,6 +1,6 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { nickKey, nickProblem } from '../src/nick.js';
 import { DELAY, cleanState, mixStates, packState, sampleAt, unpackScooter } from '../src/netState.js';
 import { FLOOD, MAX_PLAYERS, SILENCE, createRoom } from '../src/room.js';
@@ -230,4 +230,12 @@ test('inni widzą hulajnogę ze studia: od razu, gdy wejdą później i po zerwa
 test('menu: okienko z nickiem jest, a guzik Graj jest ukryty', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const part of ['class="menu-nick hidden"', 'id="nick"', 'nick-enter', 'nick-alone', 'nick-note', 'id="online"', 'class="menu-play hidden"']) assert.ok(html.includes(part), part);
+});
+
+test('każdy plik, który zwalnia pamięć, importuje freeMemory (inaczej gra staje, gdy ktoś wychodzi)', () => {
+  const folder = new URL('../src/', import.meta.url);
+  const users = readdirSync(folder).filter((name) => name.endsWith('.js') && name !== 'freeMemory.js')
+    .map((name) => ({ name, code: readFileSync(new URL(name, folder), 'utf8') })).filter(({ code }) => code.includes('freeMemory('));
+  assert.ok(users.some(({ name }) => name === 'multiplayer.js'));
+  for (const { name, code } of users) assert.match(code, /import \{ freeMemory \} from '\.\/freeMemory\.js'/, name);
 });

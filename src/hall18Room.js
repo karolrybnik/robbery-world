@@ -1,6 +1,7 @@
 // Wygląd klatki 18A: szyld nad drzwiami bloku i środek (winda, schody, skrzynki na listy).
 import * as THREE from 'three';
-import { makeSignTexture, plainMaterial } from './builders.js';
+import { makeCanvas, makeSignTexture, plainMaterial } from './builders.js';
+import { districtProfile, hasDetailedBlock } from './districtGraphics.js';
 import { addPart } from './scooterParts.js';
 import { box } from './scooterFrame.js';
 import { HALL_DOOR } from './hall18.js';
@@ -11,10 +12,33 @@ const sign = (text, width) => new THREE.Mesh(
   new THREE.MeshBasicMaterial({ map: makeSignTexture(text, '#0f172a', '#facc15') }),
 );
 
+function addressPlate() {
+  const canvas = makeCanvas(1024, 224);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#173456';
+  ctx.fillRect(0,0,1024,224);
+  ctx.strokeStyle = ctx.fillStyle = '#f4f3e7';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(10,10,1004,204);
+  ctx.font = 'bold 168px Arial';
+  ctx.fillText('18A',36,171);
+  ctx.fillRect(404,32,4,160);
+  ctx.font = 'bold 75px Arial';
+  ctx.fillText('Orzepowicka',446,103);
+  ctx.fillStyle = '#fbd279';
+  ctx.font = 'bold 52px Arial';
+  ctx.fillText('MAPA  •  WEJŚCIE',448,176);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return new THREE.Mesh(new THREE.PlaneGeometry(2.06, .45), new THREE.MeshStandardMaterial({ map }));
+}
+
 export function buildHallSign(scene) {
   const { x, z, out, height } = HALL_DOOR;
-  const board = sign('18A · MAPA', 2.6);
-  board.position.set(x + out[0] * 0.12, height + 0.95, z + out[1] * 0.12);
+  const board = districtProfile() ? addressPlate() : sign('18A · MAPA', 2.6);
+  const offset = hasDetailedBlock() ? 1.59 : .12;
+  board.position.set(x + out[0] * offset, hasDetailedBlock() ? 3.08 : height + .95, z + out[1] * offset);
   board.rotation.y = facingDoor; // obie pary drzwi są na tej samej ścianie
   scene.add(board);
 }

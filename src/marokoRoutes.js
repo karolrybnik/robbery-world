@@ -57,9 +57,9 @@ export function createNetwork(map, { type, offset, turnBack }) {
   return { edges, near: ({ x, z }, far) => starts.near(x, z, far), next: (e) => (onward(e).length > 0 ? onward(e) : out.get(e.end) ?? []) };
 }
 
-// Punkt na pasie przy skrzyżowaniu dwóch odcinków (w prawo od kierunku ruchu).
-function corner(e, next) {
-  const right = (edge) => [-edge.dir[1] * edge.side, edge.dir[0] * edge.side];
+// Punkt na pasie przy skrzyżowaniu dwóch odcinków (w prawo od kierunku ruchu). sideOf = ile metrów od środka ulicy się jedzie.
+export function corner(e, next, sideOf = (edge) => edge.side) {
+  const right = (edge) => [-edge.dir[1] * sideOf(edge), edge.dir[0] * sideOf(edge)];
   const [m, n] = [right(e), right(next)];
   const stretch = 1 / Math.max(0.6, 1 + e.dir[0] * next.dir[0] + e.dir[1] * next.dir[1]);
   return [e.to[0] + (m[0] + n[0]) * stretch, e.to[1] + (m[1] + n[1]) * stretch];
@@ -82,7 +82,7 @@ export function startRoute(network, edge, rng) {
   return advance(network, route, Math.min(edge.length / 2, 4), rng);
 }
 
-const gap = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+export const gap = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 // Posuwa się o metry do przodu i dokłada dalszą drogę.
 export function advance(network, route, meters, rng) {

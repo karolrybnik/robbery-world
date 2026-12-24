@@ -116,9 +116,12 @@ export const WEAPONS = {
   minigun: gun('Minigun', 'Ciężkie', '💣', 12000,
     { damage: 20, range: 80, cooldown: 0.035, auto: true, ammoPack: 500, ammoPrice: 300 },
     { body: [0.4, 0.16], barrel: 0.6, barrels: 6, mag: 'box', color: DARK, accent: SILVER }),
+  // Tylko w Escooter Life (rocketFlow.js): burzy domy, więc w sklepie zwykłej gry jej nie ma.
+  bazooka: gun('Bazooka', 'Ciężkie', '🚀', 20000,
+    { damage: 200, range: 260, cooldown: 1.3, rocket: true, ammoPack: 5, ammoPrice: 500 }, { launcher: true, color: OLIVE, accent: BLACK }),
 };
 
-// Bronie, które można kupić w sklepie (wszystko poza pięściami), w kolejności grup.
+// Bronie, które można kupić w sklepie (wszystko poza pięściami i bazooką), w kolejności grup.
 export const SHOP_ITEMS = GROUPS.flatMap((group) =>
-  Object.keys(WEAPONS).filter((id) => id !== 'fists' && WEAPONS[id].group === group),
+  Object.keys(WEAPONS).filter((id) => id !== 'fists' && !WEAPONS[id].rocket && WEAPONS[id].group === group),
 );

@@ -1,4 +1,4 @@
-// Wygląd e-crossa (elektryczny motocykl crossowy): koła ze szprychami, rama, siedzenie, błotniki i widelec. Wymiary każdego modelu są w scooterTypes.js (look).
+// Wygląd e-crossa (elektryczny motocykl crossowy): rama, siedzenie, błotniki i widelec. Wymiary każdego modelu są w scooterTypes.js (look).
 // Punkty podajemy jako [z, y]: z = do tyłu, y = wysokość (metry).
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -41,30 +41,11 @@ const UP = new THREE.Vector3(0, 1, 0);
 const beam = (parent, w, h, ...rest) => link(parent, (length) => box(w, h, length), ALONG, ...rest);
 const rod = (parent, r, ...rest) => link(parent, (length) => tube(r, length), UP, ...rest);
 
-// Koło terenowe: opona z klockami, felga, szprychy i tarcza hamulca.
-function addWheel(parent, { radius, tire, z }, { rubber, rims, grey, black }) {
-  const ring = (r, thick, material) => addPart(parent, new THREE.TorusGeometry(r, thick, 8, 32), material, 0, radius, z, 0, Math.PI / 2);
-  ring(radius - tire / 2, tire / 2 - 0.004, rubber);
-  ring(radius - tire - 0.004, 0.013, rims);
-  const around = (count, r, geometry, material, x, shift = 0) => {
-    for (let i = 0; i < count; i++) {
-      const a = ((i + shift) / count) * Math.PI * 2;
-      addPart(parent, geometry(), material, x, radius + Math.cos(a) * r, z + Math.sin(a) * r, a);
-    }
-  };
-  for (const side of [-1, 1]) around(24, radius - 0.008, () => box(tire * 0.36, 0.018, 0.028), rubber, side * tire * 0.24, side * 0.25);
-  const spoke = radius - tire - 0.03;
-  for (const side of [-1, 1]) around(10, spoke / 2 + 0.015, () => box(0.004, spoke, 0.004), rims, side * 0.015, side * 0.25);
-  addPart(parent, tube(0.03, 0.11), black, 0, radius, z, 0, 0, Math.PI / 2);
-  addPart(parent, tube(radius * 0.36, 0.005), grey, -0.052, radius, z, 0, 0, Math.PI / 2);
-}
-
 // group = cały motocykl, front = część, która skręca razem z kierownicą. Zwraca funkcję, która go maluje.
 export function buildEcross(group, front, { brand, look }) {
-  const { wheel, rear, tire, base, seatY, barY } = look;
+  const { wheel, rear, base, seatY, barY } = look;
   const { head, pivot, rake, panel, panelX, plate } = ecrossShape(look);
   const black = plainMaterial(0x1c1c1f, { roughness: 0.6 });
-  const rubber = plainMaterial(0x0d0d0e, { roughness: 0.95 });
   const grey = plainMaterial(0x8b9098, { metalness: 0.6, roughness: 0.35 });
   const lamp = plainMaterial(0xfff6c0, { emissive: 0xffe9a0, emissiveIntensity: 1 });
   const tail = plainMaterial(0xb91c1c, { emissive: 0x7f1010 });
@@ -74,12 +55,10 @@ export function buildEcross(group, front, { brand, look }) {
     stem: plainMaterial(look.stem, { metalness: 0.5, roughness: 0.35 }),
     seat: plainMaterial(look.seat, { roughness: 0.85 }),
     fender: plainMaterial(look.fender, { roughness: 0.45 }),
-    rims: plainMaterial(look.rims, { metalness: 0.4, roughness: 0.4 }),
   };
-  const { body, accent, stem, seat, fender, rims } = paints;
+  const { body, accent, stem, seat, fender } = paints;
 
-  // Przód: koło, widelec, błotnik, tablica z lampą.
-  addWheel(front, { radius: wheel, tire, z: -rake }, { rubber, rims, grey, black });
+  // Przód: widelec, błotnik, tablica z lampą.
   const axle = [-rake, wheel];
   const top = [0.01, barY - 0.07];
   const at = (k) => [axle[0] + (top[0] - axle[0]) * k, axle[1] + (top[1] - axle[1]) * k];
@@ -95,8 +74,7 @@ export function buildEcross(group, front, { brand, look }) {
   addPart(front, box(0.17, 0.2, 0.014), accent, 0, plate.y, plate.z, plate.tilt);
   addPart(front, new THREE.SphereGeometry(0.036, 12, 8), lamp, 0, plate.y - 0.12, plate.z - 0.06);
 
-  // Tył: koło, wahacz z łańcuchem i sprężyna.
-  addWheel(group, { radius: rear, tire: tire * 1.1, z: base }, { rubber, rims, grey, black });
+  // Tył: wahacz z łańcuchem i sprężyna.
   for (const x of [-0.078, 0.078]) beam(group, 0.024, 0.05, body, x, pivot, [base + 0.03, rear]);
   addPart(group, tube(rear * 0.4, 0.006), grey, 0.062, rear, base, 0, 0, Math.PI / 2); // zębatka
   for (const y of [-0.05, 0.05]) beam(group, 0.008, 0.012, grey, 0.063, [pivot[0], pivot[1] + y * 0.6], [base, rear + y * 1.6]);

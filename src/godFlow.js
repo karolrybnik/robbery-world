@@ -6,6 +6,7 @@ import { landing } from './hall18.js';
 import { knock } from './knock.js';
 import { SPAWN } from './marokoMap.js';
 import { createPlayer, getMoveDirection } from './player.js';
+import { aboveGround } from './pumptrack.js';
 import { createPanel, makeButton, makeList, makeSearch } from './truckPanel.js';
 
 const WIDE = 90; // gdy czegoś jest dużo, spada w takim kole (metry)
@@ -52,11 +53,11 @@ export function createGod({ scene, camera, input, game, blasts, tools }) {
       model.bolt(spot);
       tools.explode(spot, 2, 6);
     }),
-    meteor: (count) => many(count, (spot) => blasts.meteor({ ...spot, y: 0 }, () => tools.explode(spot, 5, 9))),
+    meteor: (count) => many(count, (spot) => blasts.meteor(aboveGround(spot), () => tools.explode(spot, 5, 9))),
     boom: (count) => many(count, (spot) => tools.explode(spot, 7, 12)),
     nuke: (bomb) => tools.launch(bomb),
     firework: (color) => many(10, (spot) => {
-      blasts.burst({ ...near(spot, 20), y: 30 + Math.random() * 45 }, { count: 170, speed: 17, up: 1, fall: 4, life: 2.6, palette: [color, color, '#ffffff'] });
+      blasts.burst(aboveGround(near(spot, 20), 30 + Math.random() * 45), { count: 170, speed: 17, up: 1, fall: 4, life: 2.6, palette: [color, color, '#ffffff'] });
     }),
     throwPeople: (metres) => { game.life = { ...game.life, walkers: throwAll('walkers', 'walker', metres) }; },
     throwCars: (metres) => { game.life = { ...game.life, cars: throwAll('cars', 'car', metres) }; },

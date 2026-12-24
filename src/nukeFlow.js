@@ -1,6 +1,7 @@
 // Bomby z NUKE ALL w grze: zrzucanie kilku po kolei, fala, która przewraca, błysk, trzęsienie i popiół. Wygląd: nukeCloud.js.
 import { LIMITS, NUKE, TOGETHER, cleanNuke, nukeDoom, nukeLasts, nukeSize, nukeSpread } from './nuke.js';
 import { createNukeCloud } from './nukeCloud.js';
+import { aboveGround } from './pumptrack.js';
 import { createRuins } from './ruins.js';
 
 const FAR = 230; // tyle metrów przed nami wybucha bomba o mocy 5
@@ -28,13 +29,13 @@ export function createNukes({ scene, camera, blasts, game, feel }) {
   }
 
   function land(wave) {
-    const { x, z, size, spread, doom, first } = wave;
+    const { size, spread, doom, first } = wave;
     waves.push(wave);
     if (doom) ruins.start(wave, NUKE.wave * spread, NUKE.reach * size);
     feel.flash(first ? 1.3 : 0.25); // następne błyskają słabo, żeby ekran nie migał
     feel.shake(0.8);
     feel.sound(0.7, 0.2 / spread);
-    blasts.burst({ x, y: 12 * size, z }, { count: first ? 700 : 120, speed: 75 * spread, up: 40 * spread, fall: 22, life: 5 }); // płonące odłamki
+    blasts.burst(aboveGround(wave, 12 * size), { count: first ? 700 : 120, speed: 75 * spread, up: 40 * spread, fall: 22, life: 5 }); // płonące odłamki
     if (first) game.say(doom ? '☢️ KATASTROFA!!!' : '☢️ BUUUUM!');
   }
 
@@ -47,7 +48,7 @@ export function createNukes({ scene, camera, blasts, game, feel }) {
     feel.shake(Math.min(5, 3 * wave.size)); // fala dobiegła do nas: huk i wiatr
     feel.sound(1, 0.1);
     feel.sound(1, 0.16);
-    blasts.burst({ ...game.player, y: 1 }, { count: wave.first ? 260 : 80, speed: 22 * wave.spread, up: 3, fall: 5, life: 2, palette: [0xcbb89a, 0x8d7f6a, 0xff9a3c] });
+    blasts.burst(aboveGround(game.player, 1), { count: wave.first ? 260 : 80, speed: 22 * wave.spread, up: 3, fall: 5, life: 2, palette: [0xcbb89a, 0x8d7f6a, 0xff9a3c] });
     if (wave.doom && wave.first) feel.throwMe(12 + 16 * wave.doom);
   }
 
@@ -57,7 +58,7 @@ export function createNukes({ scene, camera, blasts, game, feel }) {
     untilFire -= dt;
     if (untilFire > 0 || !ruins.fallenAt(game.player)) return;
     untilFire = 0.5 + Math.random() * 1.2;
-    blasts.boom({ ...feel.around(25, 110), y: 1.5 }, 3 + Math.random() * 5);
+    blasts.boom(aboveGround(feel.around(25, 110), 1.5), 3 + Math.random() * 5);
     feel.sound(0.15, 0.3);
   }
 
@@ -90,7 +91,7 @@ export function createNukes({ scene, camera, blasts, game, feel }) {
       untilAsh -= dt;
       if (untilAsh <= 0 && clouds.some((c) => c.age > 4 && c.age < NUKE.lasts - 5)) { // popiół i iskry z nieba
         untilAsh = 0.12;
-        blasts.burst({ ...feel.around(2, 22), y: 12 + Math.random() * 6 }, { count: 6, speed: 1.6, up: -1, fall: 0.25, life: 6, palette: [0x555555, 0x999999, 0xff8a24] });
+        blasts.burst(aboveGround(feel.around(2, 22), 12 + Math.random() * 6), { count: 6, speed: 1.6, up: -1, fall: 0.25, life: 6, palette: [0x555555, 0x999999, 0xff8a24] });
       }
     },
   };

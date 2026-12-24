@@ -57,11 +57,10 @@ function addPistol(arm, hand) {
   box(arm, 0.06 * s, 0.26 * s, 0.07 * s, metal, hand.x, hand.y - 0.13 * s, 0.08 * s * hand.front); // lufa
 }
 
-// armed = policjant z pistoletem.
-export function createNpcModel(scene, kind, rng, armed = false) {
+// armed = policjant z pistoletem. character = gotowa postać (streetPeople.js) zamiast losowanej z paczki.
+export function createNpcModel(scene, kind, rng, armed = false, character = buildCharacter(kind, rng, armed)) {
   const group = new THREE.Group();
   group.rotation.order = 'YXZ'; // najpierw obrót w bok, potem przewracanie
-  const character = buildCharacter(kind, rng, armed);
   if (character) group.add(character.body);
   const parts = character ?? blockyBody(group, kind, rng);
   if (armed && !character) addPistol(parts.rightArm, parts.hand);
@@ -97,6 +96,14 @@ function blockyBody(group, kind, rng) {
   };
 }
 
+// Tempo kroków. Postać z podanym stride (metry na sekundę w animacji) stawia je tak szybko, jak naprawdę idzie, więc stopy się nie ślizgają.
+function stepRate(model, npc, dt) {
+  if (!model.stride) return npc.mode === 'walk' ? 1 : 1.8;
+  const walked = npc.step - (model.step ?? npc.step);
+  model.step = npc.step;
+  return dt > 0 ? Math.min(2.6, Math.max(0, walked / dt / model.stride)) : 1;
+}
+
 // dt = czas klatki (do animacji postaci 3D).
 export function updateNpcModel(model, npc, dt = 0) {
   const down = npc.mode === 'down';
@@ -110,7 +117,9 @@ export function updateNpcModel(model, npc, dt = 0) {
   if (model.mixer) {
     // Postać 3D: gotowe animacje. Kto goni albo ucieka, ten biegnie (szybszy chód).
     playMotion(model, motionOf(npc, NPC.attackCooldown));
-    if (model.actions.walk) model.actions.walk.timeScale = npc.mode === 'walk' ? 1 : 1.8;
+    const rate = stepRate(model, npc, dt);
+    if (model.actions.walk) model.actions.walk.timeScale = rate;
+    if (model.actions.carry) model.actions.carry.timeScale = rate;
     model.mixer.update(down ? 0 : dt); // po nokaucie leży bez ruchu
     return;
   }

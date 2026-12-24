@@ -15,3 +15,28 @@ rynek.jpg - kamienice z Rynku w Rybniku. Przerobione zdjęcie (wycięte, wyprost
 Zdjęcie Rynku z 29 stycznia 2023: https://www.mapillary.com/app/?pKey=1119735648662753
 autor: kietlak https://www.mapillary.com/app/user/kietlak
 licencja: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ (rynek.jpg jest na tej samej licencji)
+
+orzepowicka18.webp – Kamil Czaiński (Gaj777), „Rybnik, Maroko-Nowiny, blok Orzepowicka 18”, 30.09.2022.
+https://commons.wikimedia.org/wiki/File:Rybnik,_Maroko-Nowiny,_blok_Orzepowicka_18.jpg
+Licencja zdjęcia i opracowanej tekstury: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Zmiany: zmniejszenie do 4096 × 3072, kompresja WebP. Mapowanie fragmentów na loggie i balustrady,
+powtórzenie niezasłoniętych pięter w miejscach drzew, dostosowanie jasności materiału.
+
+orzepowicka4-6.webp – Kamil Czaiński (Gaj777), „Rybnik, Maroko-Nowiny, bloki ulica Orzepowicka”, 30.09.2022.
+https://commons.wikimedia.org/wiki/File:Rybnik,_Maroko-Nowiny,_bloki_ulica_Orzepowicka.jpg
+Licencja zdjęcia i opracowanej tekstury: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Zmiany: kadrowanie, zmniejszenie i kompresja WebP. W grze korekcja perspektywy trzech ścian,
+powtórzenie niezasłoniętych okien zamiast drzew, lamp i samochodów, zmiana jasności.
+
+Mapy normalnych OpenGL z Poly Haven, 1K, konwersja do WebP, CC0 https://polyhaven.com/license
+sidewalk-normal.webp – https://polyhaven.com/a/concrete_pavers
+asphalt-normal.webp – https://polyhaven.com/a/asphalt_02
+plaster-normal.webp – https://polyhaven.com/a/painted_plaster_wall
+
+Rośliny i dachy z Poly Haven, CC0 https://polyhaven.com/license
+leaves.jpg, leaves-alpha.jpg, tree-bark.jpg – https://polyhaven.com/a/tree_small_02
+shrub.jpg, shrub-alpha.jpg – https://polyhaven.com/a/shrub_04
+meadow.jpg, meadow-alpha.jpg – https://polyhaven.com/a/grass_medium_02 (od etapu 13 gra ich nie używa)
+roof-normal.jpg – https://polyhaven.com/a/grey_roof_01
+Gra nakłada tekstury liści, gałęzi, krzewów i trawy na generowane modele.
+Pliki alpha wyznaczają przezroczystość. Mapa normalnych OpenGL nadaje dachom fakturę.

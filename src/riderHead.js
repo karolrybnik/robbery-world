@@ -129,6 +129,15 @@ function buildCrest(head, { crest, crestColor }, [x, y, z]) {
   }
 }
 
+// Wszystko, co można założyć na głowę: okulary, kask albo czapka i ozdoba na czubku. Środek głowy w (0, 0, 0).
+export function buildHeadwear(head, outfit, real = false) {
+  if (!closedHelmet(outfit)) buildMask(head, outfit);
+  const helmet = closedHelmet(outfit) || ['jet', 'bmx'].includes(outfit.head);
+  if (helmet) buildHelmet(head, outfit);
+  else if (outfit.head !== 'bare') buildHat(head, outfit, real);
+  buildCrest(head, outfit, helmet ? [0.13, 0.145, 0.15] : [0.085, 0.13, 0.106]);
+}
+
 export function buildHead(outfit, skin) {
   const root = new THREE.Group(); // (0, 0, 0) = szyja
   const head = new THREE.Group();
@@ -139,11 +148,7 @@ export function buildHead(outfit, skin) {
   if (!closed) {
     buildFace(head, skin, outfit);
     buildHair(head, outfit, !['bare', 'crown'].includes(outfit.head));
-    buildMask(head, outfit);
   }
-  const helmet = closed || ['jet', 'bmx'].includes(outfit.head);
-  if (helmet) buildHelmet(head, outfit);
-  else if (outfit.head !== 'bare') buildHat(head, outfit);
-  buildCrest(head, outfit, helmet ? [0.13, 0.145, 0.15] : [0.085, 0.13, 0.106]);
+  buildHeadwear(head, outfit);
   return root;
 }

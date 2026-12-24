@@ -76,7 +76,7 @@ const outline = (e) => (e.type === 'relation' ? { ...e, geometry: e.members.find
 const ways = (await loadElements(process.argv[2])).map(outline).filter((e) => e.geometry);
 const inWall = (ring) => ring.every(([x, z]) => insidePolygon(x, z, WALL) && distanceToEdges(x, z, wallEdges) > 1.5);
 
-const buildings = ways.filter((w) => w.tags.building).map((w) => ({ ring: ringOf(w), tags: w.tags }))
+const buildings = ways.filter((w) => w.tags.building).map((w) => ({ ring: ringOf(w), tags: w.tags, osmWay: w.type === 'way' ? w.id : undefined }))
   .filter((b) => b.ring.length >= 3 && inWall(b.ring))
     .map((b) => {
     const area = signedArea(b.ring);
@@ -120,7 +120,7 @@ const map = {
   source: '© współtwórcy OpenStreetMap, licencja ODbL (openstreetmap.org/copyright)',
   wall: flat(WALL),
   buildings: buildings.map((b) => ({
-    k: b.kind, h: b.h, p: flat(b.ring), ...(b.look.wall && { c: b.look.wall }), ...(b.look.accent && { a: b.look.accent }),
+    k: b.kind, h: b.h, p: flat(b.ring), osmWay: b.osmWay, ...(b.look.wall && { c: b.look.wall }), ...(b.look.accent && { a: b.look.accent }),
     ...(b.look.front && { f: b.look.front }), ...(b.look.stripes && { s: b.look.stripes }), ...(b.look.towers && { t: b.look.towers }), ...(b.look.photo && { photo: b.look.photo }), ...(b.look.design && { design: b.look.design }), ...(b.sign && { sign: b.sign }),
   })),
   roads: roads.map((r) => ({ t: r.type, w: r.width, ...(r.lined && { lined: 1 }), ...(r.oneway && { o: 1 }), ...(r.name && { n: r.name }), p: flat(r.points) })),

@@ -1,0 +1,7 @@
+[out:json][timeout:60];
+(way["railway"~"^(rail|narrow_gauge|disused|abandoned)$"](50.03,18.44,50.16,18.64);
+ node["railway"~"^(station|halt|level_crossing|crossing|signal|switch|buffer_stop)$"](50.03,18.44,50.16,18.64);
+ way["railway"="platform"](50.03,18.44,50.16,18.64);
+ relation["railway"="platform"](50.03,18.44,50.16,18.64);
+ way["public_transport"="platform"]["train"="yes"](50.03,18.44,50.16,18.64););
+out geom;

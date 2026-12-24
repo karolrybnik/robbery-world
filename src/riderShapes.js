@@ -35,7 +35,8 @@ export function smoothSeam(shell, across, down) {
 }
 
 // Kopuła do linii line(side), side = kąt od twarzy (0 = przód, PI = tył), wynik -1..1. Brzeg zawija się do środka.
-export function dome([w, h, d], line) {
+// full = jak bardzo pełny jest kształt: 2 = kula, więcej = bardziej płaski czubek i proste boki.
+export function dome([w, h, d], line, full = 2) {
   const [across, down] = [56, 40];
   const shell = new THREE.SphereGeometry(1, across, down);
   const at = shell.attributes.position;
@@ -44,7 +45,7 @@ export function dome([w, h, d], line) {
     const [x, z] = [-Math.cos(turn), Math.sin(turn)];
     const edge = line(Math.atan2(Math.abs(x), -z));
     const y = Math.max(at.getY(i), edge);
-    const r = Math.sqrt(Math.max(0, 1 - y * y)) * (at.getY(i) < edge ? 0.9 : 1);
+    const r = Math.max(0, 1 - Math.abs(y) ** full) ** (1 / full) * (at.getY(i) < edge ? 0.9 : 1);
     at.setXYZ(i, x * r * w, y * h, z * r * d);
   }
   return smoothSeam(shell, across, down);

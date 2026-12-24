@@ -16,7 +16,8 @@ export function freeSpot({ x, z }, map, walls) {
   const district = toPoints(map.wall);
   if (!insidePolygon(x, z, district)) return null;
   const free = (px, pz) => !closeTo(px, pz, walls, ROOM) && insidePolygon(px, pz, district)
-    && !(map.find?.buildings.near(px, pz) ?? map.buildings).some((b) => insidePolygon(px, pz, toPoints(b.p)));
+    && !(map.find?.buildings.near(px, pz) ?? map.buildings).some((b) => insidePolygon(px, pz, toPoints(b.p)))
+    && !map.parked?.some(car => insidePolygon(px,pz,toPoints(car.p)));
   if (free(x, z)) return { x, z };
   for (let far = 1; far <= SEARCH; far++) {
     for (const angle of directions) {

@@ -133,3 +133,12 @@ test('przechodzień omija stojącego gracza i idzie dalej, a przed jadącym aute
   const car = { x: start.x + 3, z: start.z, speed: 8 };
   assert.equal(stepWalkerNpc(start, network, { x: 500, z: 500 }, [car], 1 / 60, dice()).moving, false);
 });
+
+test('starsi ludzie chodzą wolniej, a po ponownym pojawieniu się zostają sobą', () => {
+  const paceOf = (id) => (id === 0 ? 0.5 : 1);
+  let life = createLife(map, SPAWN, dice(3), null, paceOf);
+  assert.ok(life.walkers[0].pace <= 0.85 && life.walkers[1].pace >= 1.1);
+  life = stepLife(life, { x: SPAWN.x + 600, z: SPAWN.z }, 1 / 30);
+  assert.deepEqual(life.walkers.map((w) => w.id), life.walkers.map((_, i) => i));
+  assert.ok(life.walkers[0].pace <= 0.85 && life.walkers[1].pace >= 1.1);
+});

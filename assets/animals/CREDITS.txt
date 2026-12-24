@@ -1,0 +1,1 @@
+Psy i gołąb: nasze modele, zbudowane od zera w Blenderze skryptem tools/buildAnimals.py.

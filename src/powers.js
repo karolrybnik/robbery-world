@@ -1,6 +1,9 @@
 // Panel zarządzania światem z tajnej ciężarówki: lista mocy i jak zmieniają chodzenie i jazdę. Same liczby, bez grafiki.
 import { insidePolygon, slide, stepWalker, toPoints } from './marokoMap.js';
 import { getMoveDirection } from './player.js';
+import { walkPace } from './slopes.js';
+import { terrainAt } from './terrain.js';
+import { TRUCK } from './truck.js';
 
 // kind: button = robi coś raz, switch = włącz / wyłącz, choice = kolejne ustawienia z options (pierwsze = zwykłe).
 // out = true: po kliknięciu od razu wychodzimy z ciężarówki, żeby to zobaczyć.
@@ -52,6 +55,8 @@ export const GROUPS = [
     button('track', '🏁', 'Na tor', { out: true }),
     button('home', '🏠', 'Na start, Orzepowicka 18', { out: true }),
     button('shop', '🏚️', 'Do Praktikera', { out: true }),
+    button('campus', '🌳', 'Kampus nad Nacyną', { out: true }),
+    button('skate', '🛹', 'Skatepark', { out: true }),
   ] },
   { name: 'Zabawa', powers: [
     button('confetti', '🎉', 'Konfetti', { out: true }),
@@ -80,6 +85,12 @@ export const powerLabel = (state, { id, kind, name, options }) => {
 export const tempoOf = (state) => [1, 0.35, 2][state.tempo];
 export const sizeOf = (state) => [1, 0.4, 3][state.size];
 
+// Powódź ma w całym mieście jeden poziom, jak jezioro: zalewa doliny, a wzniesienia są suche.
+// depth = ile metrów wody jest przy ciężarówce (w dolinie Nacyny). Niżej jest głębiej.
+export const floodLevel = (depth) => terrainAt(TRUCK.x, TRUCK.z) + depth;
+const FLOOD = 0.7; // zwykła powódź: metry wody przy ciężarówce
+export const floodDepth = (state, god = {}) => god.water || (state.flood || god.liquid ? FLOOD : 0); // 0 = sucho
+
 const NO_WALLS = { get() {} };
 const RUN = 14; // tyle m/s dokłada superbieg
 const MOON = 16; // o tyle słabsza grawitacja (zwykła w player.js to 20)
@@ -87,9 +98,10 @@ const JUMP = 17; // superskok: m/s w górę
 
 export function walkWith(state, player, input, dt, walls) {
   const solid = state.ghost ? NO_WALLS : walls;
-  let next = stepWalker(player, input, dt, solid);
+  const dir = getMoveDirection(input.keys, input.yaw);
+  const pace = player.onGround && (dir.x || dir.z) ? walkPace({ ...player, heading: Math.atan2(-dir.x, -dir.z) }) : 1;
+  let next = stepWalker(player, input, dt, solid, pace);
   if (state.run) {
-    const dir = getMoveDirection(input.keys, input.yaw);
     next = { ...next, ...slide(next, dir.x * RUN * dt, dir.z * RUN * dt, solid) };
   }
   if (state.jump && player.onGround && next.vy > 0) next.vy = JUMP;

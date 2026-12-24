@@ -2,3 +2,42 @@ maroko-nowiny.json - ulice, budynki i zieleń dzielnic Maroko-Nowiny, Smolna i �
 Dane: © współtwórcy OpenStreetMap (https://www.openstreetmap.org/copyright), licencja ODbL 1.0.
 Mapa jest uproszczona (tools/buildMaroko.js): część wysokości budynków i miejsca drzew są zgadnięte.
 rybnik.json - reszta Rybnika, te same dane i licencja, uproszczona przez tools/buildRybnik.js.
+
+rybnik-pilot.json i districts/*.json — opracowanie danych o zabudowie i roślinności Rybnika (TERYT 2473).
+Obrysy i sieć ulic © współtwórcy OpenStreetMap, ODbL 1.0, jak wyżej.
+Źródło modeli © Główny Urząd Geodezji i Kartografii, CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+LoD1 2024 https://opendata.geoportal.gov.pl/InneDane/Budynki3D/LOD1/2024/24/2473.zip
+LoD2 2017 https://opendata.geoportal.gov.pl/InneDane/Budynki3D/LOD2/2473_gml.zip
+Drzewa 2023 https://opendata.geoportal.gov.pl/InneDane/Drzewa3D/LOD1/2023/24/2473.zip
+Zmiany obejmują selekcję obiektów, reprojekcję, dopasowanie połaci do obrysów OSM,
+wysokości względne, triangulację i redukcję liczby drzew. Kolory, fasady, dojścia,
+nasadzenia przy wejściach i zastępcze kształty dachów są przybliżeniami na potrzeby gry.
+Programy odtwarzające warstwę znajdują się w tools/buildDistrict.ps1, tools/matchRybnik.py,
+tools/buildDistrict.py, tools/packDistrict.js i tools/pilotTrees.py.
+
+rybnik-streets.json i tools/streetPoints.json — © współtwórcy OpenStreetMap,
+https://www.openstreetmap.org/copyright · ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/
+Stan bazy OSM 2026-12-21. Dane punktowe pobrano z Overpass API, przeliczono na metry
+i przycięto do granicy miasta. Przejścia dopasowano do osi jezdni. Niektóre obiekty
+pominięto lub przesunięto ze względu na układ dróg, drzew, torów i budynków w grze.
+Orientacja znaków, wygląd wiat, symbole rozkładów i dodatkowe latarnie (extraLamp)
+są przybliżone. Pliki odtwarzają narzędzia tools/streetData.js i tools/buildStreets.js.
+
+rybnik-terrain.bin — opracowanie na podstawie Numerycznego Modelu Terenu GUGiK.
+https://www.geoportal.gov.pl/pl/dane/numeryczny-model-terenu-nmt/
+Usługa WCS DigitalTerrainModelFormatTIFF, DTM_PL-KRON86-NH_TIFF,
+PL-1992 (EPSG:2180), pobranie z próbkowaniem co 2 m. Zmiany obejmują
+przeliczenie współrzędnych, wygładzanie, wyrównanie placów i poziomu zalewu,
+przycięcie do obszaru gry i kwantyzację. Obrysy miasta, dróg, placów i wód
+pochodzą z mapy gry © współtwórcy OpenStreetMap (ODbL 1.0).
+Plik odtwarzają tools/fetchTerrain.py oraz tools/buildTerrain.py.
+
+rybnik-rails.json — © współtwórcy OpenStreetMap,
+https://www.openstreetmap.org/copyright · ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/
+Tory, perony, stacje i przejazdy pobrano z Overpass API 24 grudnia 2026 (zapytanie: tools/rails/zapytanie.txt).
+Linie wygładzono, tory leżące zbyt blisko siebie rozsunięto, a wysokości policzono z modelu terenu GUGiK.
+Trasy pociągów są ułożone na potrzeby gry. Plik odtwarza narzędzie tools/buildRails.js.
+
+Elewacje bloków (src/drawnFacades.js): narysowane od zera na wzór zdjęć z https://www.mapillary.com (CC BY-SA 4.0).
+Zdjęcia posłużyły tylko do obejrzenia: ul. Kominka, Budowlanych, Zebrzydowicka i Bohaterów Westerplatte, autor misi3k, marzec i kwiecień 2025. Żadne nie jest częścią gry.

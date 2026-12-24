@@ -1,12 +1,17 @@
 // Skoki z górek pumptracku i ramp skateparku: rozpędzona hulajnoga odrywa się od szczytu i leci. Same liczby, bez grafiki.
 import { HOP } from './ecrossTricks.js';
 import { AIR, turnPoint } from './airTricks.js';
+import { terrainAt, hasTerrain } from './terrain.js';
 import { groundAt, slopeAt } from './pumptrack.js';
+import { depthAt } from './lake.js';
 import { RAMP, onRamp, rollingIn } from './ramp.js';
 import { PARK, onSkatepark } from './skatepark.js';
 
 export const MAX_LAUNCH = 5.5; // m/s w górę: mocniej górka nie wyrzuci (inaczej 80 km/h = lot nad domami). Wielka rampa i skatepark mają swoje granice
 const strongest = (x, z) => (onRamp(x, z) ? RAMP.launch : onSkatepark(x, z) ? PARK.launch : MAX_LAUNCH);
+
+// Zwykła ulica, trawa albo dno pod wodą: nie ma tu żadnej górki do skakania.
+const plain = ({ x, z }) => groundAt(x, z) === terrainAt(x, z) || depthAt(x, z) > 0;
 
 // Po każdym kroku jazdy. before = hulajnoga sprzed kroku. hop = wysokość nad ziemią, climb = jak szybko jedzie w górę (m/s).
 export function followHills(before, after, dt) {
@@ -18,6 +23,9 @@ export function followHills(before, after, dt) {
     const hop = after.hop - rise;
     return hop > 0 ? { ...after, hop, climb: after.hopSpeed } : rolling;
   }
+  // Na ulicach zmiana nachylenia na granicy komórek NMT nie jest wybiciem z rampy.
+  if(hasTerrain() && !after.jump && !after.hop &&
+     plain(before) && plain(after))return rolling;
   const most = strongest(before.x, before.z);
   const hopSpeed = (after.jump ? after.hopSpeed : Math.min(after.climb, most)) - HOP.gravity * dt;
   const hop = after.hop + hopSpeed * dt - rise;

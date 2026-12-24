@@ -44,9 +44,9 @@ export function closestOnSegment(x, z, ax, az, bx, bz) {
 // Wszystkie ściany (budynki, mur, pnie drzew) poukładane w kwadraty.
 export function createWalls(map) {
   const cells = new Map();
-  const addRing = (ring) => ring.forEach(([ax, az], i) => {
+  const addRing = (ring, top) => ring.forEach(([ax, az], i) => { // top = wysokość gruzu po zburzonym domu (gunTargets.js)
     const [bx, bz] = ring[(i + 1) % ring.length];
-    const edge = [ax, az, bx, bz];
+    const edge = top ? [ax, az, bx, bz, top] : [ax, az, bx, bz];
     for (let cx = Math.floor((Math.min(ax, bx) - 1) / CELL); cx <= Math.floor((Math.max(ax, bx) + 1) / CELL); cx++) {
       for (let cz = Math.floor((Math.min(az, bz) - 1) / CELL); cz <= Math.floor((Math.max(az, bz) + 1) / CELL); cz++) {
         const key = `${cx},${cz}`;
@@ -56,7 +56,7 @@ export function createWalls(map) {
     }
   });
   addRing(toPoints(map.wall));
-  for (const b of map.buildings) addRing(toPoints(b.p));
+  for (const b of map.buildings) addRing(toPoints(b.p), b.felled && b.h);
   for (const [x, z] of toPoints(map.trees)) {
     addRing([[x - TRUNK, z - TRUNK], [x + TRUNK, z - TRUNK], [x + TRUNK, z + TRUNK], [x - TRUNK, z + TRUNK]]);
   }
@@ -103,7 +103,8 @@ export function slide(from, dx, dz, walls, radius = SETTINGS.radius) {
 const GROUND = [{ minX: -20000, maxX: 20000, minY: -1, maxY: 0, minZ: -20000, maxZ: 20000 }];
 
 // Jeden krok gry: ruch jak w zwykłej grze (stepPlayer), a potem ściany dzielnicy.
-export function stepWalker(player, input, dt, walls) {
+// pace = ile razy szybciej albo wolniej niż po płaskim.
+export function stepWalker(player, input, dt, walls, pace = 1) {
   const next = stepPlayer(player, input, dt, GROUND, createPlayer(SPAWN));
-  return { ...next, ...slide(player, next.x - player.x, next.z - player.z, walls) };
+  return { ...next, ...slide(player, (next.x - player.x) * pace, (next.z - player.z) * pace, walls) };
 }

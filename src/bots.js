@@ -7,6 +7,7 @@ import { followHills } from './hillJump.js';
 import { PATH, PUMP } from './pumptrack.js';
 import { createScooter } from './scooter.js';
 import { SCOOTERS } from './scooterTypes.js';
+import { PACE, hillPace } from './slopes.js';
 
 export const BOT_NAMES = [
   'Wimek', 'Kuba', 'Ola', 'Bartek', 'Zuzia', 'Olek', 'Maja', 'Franek', 'Hania', 'Szymon',
@@ -102,7 +103,7 @@ function stepOnStreet(bot, { player, cars, roads, dt, rng }, others) {
   const things = [player, ...cars.flatMap(carEnds), ...others.filter((o) => o !== bot && o.where === 'street').map((o) => o.scooter)];
   const free = bot.pushing > 0 ? Infinity : freeAhead({ ...scooter, route }, things);
   const sharpest = Math.max(...[3, 7, 12].map((d) => Math.abs(wrap(poseAt(route, route.s + d, 0.5).heading - scooter.heading))));
-  const cruise = Math.max(3.5, between(BOTS.street, bot.skill) * (1 - Math.min(1, sharpest)));
+  const cruise = Math.max(3.5, between(BOTS.street, bot.skill) * hillPace(scooter, PACE.bot) * (1 - Math.min(1, sharpest)));
   const wanted = Math.min(cruise, Math.sqrt(1.4 * BOTS.brake * Math.max(0, free - BOTS.stop)));
   const speed = toward(scooter.speed, wanted, (wanted > scooter.speed ? BOTS.accel : BOTS.brake) * dt);
   let waited = speed < 0.3 ? bot.waited + dt : 0;

@@ -96,6 +96,21 @@ function buildGun(m) {
   return g;
 }
 
+// Rura na ramieniu z rakietą w środku.
+function buildLauncher(m) {
+  const g = new THREE.Group();
+  const y = 0.13;
+  cylinder(g, 0.042, 0.95, m.color, [0, y, -0.25]);
+  for (const z of [-0.7, 0.2]) cylinder(g, 0.052, 0.06, m.accent, [0, y, z]); // obręcze na końcach
+  cylinder(g, 0.03, 0.12, 0x6b6f3a, [0, y, -0.76]); // czubek rakiety
+  box(g, [0.045, 0.14, 0.055], m.accent, [0, 0.02, 0], -0.2); // rękojeść
+  box(g, [0.04, 0.11, 0.045], m.accent, [0, 0.03, -0.3]);
+  box(g, [0.03, 0.05, 0.12], m.accent, [-0.065, y + 0.05, -0.2]); // celownik
+  cylinder(g, 0.053, 0.16, 0x2b2b2b, [0, y, 0.02]); // osłona przy ramieniu
+  g.userData.muzzle = new THREE.Vector3(0, y, -0.86);
+  return g;
+}
+
 function buildMelee(m) {
   const g = new THREE.Group();
   const c = m.color;
@@ -142,5 +157,6 @@ function buildMelee(m) {
 
 // Model broni z opisu z katalogu.
 export function buildWeaponModel(model) {
+  if (model.launcher) return buildLauncher(model);
   return model.melee ? buildMelee(model) : buildGun(model);
 }

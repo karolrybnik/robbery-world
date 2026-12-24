@@ -8,7 +8,7 @@ import { glowing } from './truckModel.js';
 import { WEAPONS } from './weapons.js';
 import { buildWeaponModel } from './weaponModel.js';
 
-const WALL_GUNS = ['minigun', 'goldRifle', 'heavySniper', 'assaultRifle', 'autoShotgun', 'smg', 'lmg', 'goldPistol', 'revolver'];
+const WALL_GUNS = ['bazooka', 'minigun', 'goldRifle', 'assaultRifle', 'smg', 'heavySniper', 'lmg', 'goldPistol', 'revolver'];
 
 // Ekran z obrazkiem, który sam świeci.
 function screen(parent, [w, h], [x, y, z], turn, paint) {

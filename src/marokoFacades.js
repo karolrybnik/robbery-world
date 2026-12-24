@@ -39,7 +39,7 @@ function windowGrid(building, edge, name) {
   const floors = Math.max(1, Math.round(building.h / FLOOR));
   return Array.from({ length: columns }, (_, i) => piece(
     edge, [i / columns, (i + 1) / columns], [0, building.h],
-    { name, u: [0, length < 5 ? 0.5 : 1], v: [0, floors / 2] }, Boolean(building.a) && i % 3 === 1,
+    { name, u: [i, i + (length < 5 ? 0.5 : 1)], v: [0, floors / 2] }, Boolean(building.a) && i % 3 === 1, // i = numer okna: obrazek ten sam, a światło w nocy inne
   ));
 }
 

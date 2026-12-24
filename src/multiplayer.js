@@ -4,19 +4,11 @@ import { createBodyModel } from './riderModel.js';
 import { createScooterModel } from './scooterModel.js';
 import { SCOOTERS } from './scooterTypes.js';
 import { factorySetup } from './studio.js';
+import { freeMemory } from './freeMemory.js';
 import { createNickTag } from './nickTag.js';
 import { packState, sampleAt, unpackScooter } from './netState.js';
 
 const VISIBLE = 130; // dalej postaci nie rysujemy (metry), tak jak hulajnóg
-
-function freeMemory(root) {
-  root.traverse(({ geometry, material }) => {
-    geometry?.dispose();
-    material?.map?.dispose();
-    material?.dispose();
-  });
-  root.removeFromParent();
-}
 
 // Postać innego gracza albo bota (botsFlow.js).
 export function createOther(scene, { nick, outfit }) {

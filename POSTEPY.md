@@ -1,6 +1,278 @@
 # Robbery World: co już zrobiliśmy
 
-Stan na 20 grudnia 2026. Gra przechodzi wszystkie testy (602 testy).
+## Praca nocna (24 grudnia 2026)
+
+Lista od użytkownika, robiona po kolei. Wysłane na GitHub i na stronę gry 24 grudnia 2026. Serwera w Cloudflare nie trzeba było wysyłać: jego kod po złożeniu jest taki sam jak poprzednio. Folder `podglad/` (zrzuty ekranu do porównań, 35 MB) jest tylko na komputerze.
+
+1. **Woda – gotowe.** `lake.js` (liczby), `waterFlow.js`. W Zalewie, stawach i rzece wjeżdża się pod wodę: dno opada łagodnie do 4,5 m, hulajnoga zwalnia z 57 km/h do ok. 10 km/h. Pieszo Spacja wypływa na powierzchnię. Powódź z panelu świata działa tak samo. Na mostach jest sucho. Przy okazji zniknęła ciemna plama na Zalewie: puste kwadraty miasta nie trafiały na mapę odbić (`wholeCity` w `rybnikCity.js`).
+2. **Trafienia i wybuchy – gotowe.** Człowiek pada bezwładnie w stronę lotu pocisku, inaczej po trafieniu w nogi, tułów i głowę, bez krwi (`ragdoll.js`, `ragdollModel.js`, `fallen.js`). Rowerzyście przewraca się rower. Auto po 35% obrażeń dymi, po 75% staje i się pali, po 5 s wybucha: podskakuje, rozrzuca blachy i koła i zostaje spalonym wrakiem (`carWreck.js`, `wreckFlow.js`, `burnt.js`, `debris.js`, `fireSmoke.js`, `blastSound.js`). Wrak i zabity znikają dopiero, gdy gracz odejdzie. Ludzie uciekają przed strzałami. „Napraw świat” wszystko cofa. Boty na hulajnogach dalej tylko się przewracają.
+3. **Kolej – gotowe.** Stara linia po ulicach zniknęła. `tools/buildRails.js` zrobił z OpenStreetMap plik `assets/maps/rybnik-rails.json`: 274 km prawdziwych torów (linie 140, 148, 149, 158, 173, bocznice), 16 peronów, przejazdy i 10 tras. Wysokości są z modelu terenu, więc są nasypy, wykopy i wiadukty.
+   - `railway.js` (sieć i wysokość podsypki), `train.js` (jazda i blokada torów, żeby pociągi się nie zderzały), `timetable.js` (rozkład i rogatki), `railwayModel.js`, `platformModel.js`, `crossingModel.js` (rysowanie blisko gracza), `trainModel.js`, `trainSound.js`.
+   - Wagony z Blendera: `tools/buildTrains.py` → `assets/trains/rybnik.glb` (skład w barwach Kolei Śląskich, elektrowóz ET22, węglarki).
+   - Pociągi jeżdżą same. `spawntrain` albo przycisk w panelu wzywa pociąg na najbliższą stację, F = na dach, `removetrain` wyłącza i włącza ruch. Auta czekają przed zamkniętym przejazdem.
+   - Wymyślone: rozkład jazdy, nazwy kierunków, miejsca słupów trakcyjnych i wygląd wiat. Tunel pod Towarowym ma betonowe wjazdy, a w środku jest tylko ciemność (`tunnelMouths` w `railway.js`).
+4. **Bloki z wnętrzem – gotowe.** Do ok. 900 wysokich budynków (od 4 pięter) da się wejść przez drzwi klatki: hol, schody, winda z guzikami, na części pięter otwarte mieszkania albo biura, widok z okien na miasto i wyjście na dach. Z dachu można skoczyć (powyżej 6 m boli).
+   - Kształty i światło z Blendera: `tools/buildInteriors.py` i `tools/interiors/` → `assets/interiors/`. Komenda: `blender --background --factory-startup --python-exit-code 1 --python tools/buildInteriors.py -- <katalog na png> [nazwy modułów | zadne]`. Po zmianie kształtu trzeba wypalić światło tego modułu od nowa.
+   - `blockPlan.js` (które domy i gdzie klatki), `blockLift.js` (winda i guziki), `blockInside.js` (chodzenie), `blockModel.js` (wygląd), `blockDoors.js` (drzwi i nadbudówki w mieście), `blockFlow.js` (sterowanie).
+   - Płaskie dachy bloków mają papę zamiast dachówki. Jazda hulajnogą przeszła z `escooterFlow.js` do `rideStep.js`.
+   - Wymyślone: układ klatek i mieszkań (wszędzie ten sam moduł), liczba klatek i które mieszkanie jest otwarte. Inni gracze nie widzą wnętrza. Bazylika, sklepy, uczelnia i urząd zostały jak były.
+5. **Elewacje na wzór zdjęć – gotowe.** Zdjęcia z Mapillary (wiosna 2025) były tylko wzorem, w grze nie ma ani jednego ich piksela. `drawnFacades.js` opisuje układ ściany krótkim tekstem (okna, loggie, rury, kolory), a `drawnWalls.js` buduje z tego prawdziwe wnęki i balustrady.
+   - **Ze zdjęć:** wieżowce Nowin przy Kominka i Budowlanych (loggie, okna klatki, pas małych okien pod dachem, gładkie szczyty), długie bloki przy Budowlanych i Zebrzydowickiej (pary wąskich okien, nieregularne zielone prostokąty), bloki przy Bohaterów Westerplatte (różowe pola, kremowe pasy, okienka na półpiętrach), stary szereg domów przy Zebrzydowickiej (beżowe tynki, ceglane dachy).
+   - **Przez analogię:** strony, których nie widać z ulicy, i bloki tego samego typu poza zdjęciami (np. pomarańczowe i żółte). Dokładny układ kolorowych prostokątów jest losowy.
+   - Rynek i centrum bez zmian: na Mapillary nie znalazłem tam widocznych zdjęć. Osiedle Dworek na zdjęciach zasłaniają drzewa.
+   - **Znalezione przy okazji:** ok. 200 wysokich budynków jest w OpenStreetMap zwykłym „domem” bez liczby pięter. Teraz decyduje zmierzona wysokość: mają płaskie dachy, nowe elewacje i wejścia do środka.
+6. **Burzenie bazooką – gotowe.** Bazooka wisi na ścianie z bronią w ciężarówce (grupa „Ciężkie”). Niski dom pada po 1 trafieniu, do 22 m po 2, wyższy po 3. Zostaje dziura z osmaleniem, potem dom zapada się w sobie: kawałki ścian, stropów i zbrojenia, tuman pyłu i sterta gruzu.
+   - `rocketFlow.js` (lot rakiety), `fellPlan.js` (liczby: ile trafień, dokąd spada kawałek, zasięg gruzu), `soup.js` i `fellCut.js` (wycięcie domu z miasta i pocięcie na kawałki), `fellShader.js` (ruch kawałków na karcie graficznej), `fellFlow.js` (przebieg).
+   - Domów **nie** trzeba było budować z klocków w Blenderze: na kawałki dzieli się tylko ten dom, w który leci rakieta, więc reszta miasta nic nie kosztuje.
+   - Gruz przygniata ludzi, auta i gracza (4,5 m od domku, do 9,5 m od wieżowca). Kto jest w środku, wylatuje drzwiami, kto na dachu, spada. „Napraw świat” stawia domy z powrotem.
+   - Nie da się zburzyć: kościołów, Orzepowickiej 18, ciężarówki i opuszczonych budynków.
+   - Uproszczenia: sterta gruzu jest przeszkodą nie do przejścia, a inni gracze nie widzą burzenia.
+   - Pomiar (Wysoka, 1600 × 900): wzięcie bazooki 160 ms jednorazowo, trafienie 48–79 ms, zapadanie średnio 16,8 ms na klatkę, przy gruzach 22 ms (przed strzałem ok. 20).
+7. **Służby ratunkowe – gotowe (pomysł własny).** Po wybuchu auta albo zawaleniu domu przyjeżdża straż pożarna, a do postrzelonego człowieka karetka. Jadą na sygnale po prawdziwych ulicach (zwykle 18–32 s), omijają wraki i trąbią, gdy gracz stoi na drodze.
+   - Strażacy rozwijają węże i gaszą, ratownicy klękają przy rannym i niosą go na noszach do karetki. Naraz jeżdżą najwyżej dwa wozy każdego rodzaju, a załoga sama idzie do następnego zdarzenia, jeśli jest obok.
+   - Zwykłe auta robią korytarz życia. Przy okazji nauczyły się omijać wraki, za którymi dotąd stały w korku.
+   - `rescueRoute.js` (najkrótsza trasa), `rescue.js` (wezwania i etapy pracy), `rescueCrew.js` (załoga), `giveWay.js` (korytarz życia i omijanie wraków), `rescueModel.js` i `rescueFlow.js` (wygląd, woda, syreny).
+   - Blender: `tools/buildRescue.py` z `tools/cars/rescue.py` → `assets/cars/rescue.glb`; ludzie `strazak`, `ratownik`, `ratowniczka` z `tools/buildPeople.py` (ruchy w `tools/people/duty.py`).
+   - Nie przyjeżdżają: na Niskiej i Oryginalnej (tam nie ma tych modeli), po bombie, w czasie powodzi i przy wyłączonych autach.
+   - Uproszczenia: wozów i załogi nie da się uszkodzić, kule przez nie przelatują, a inni gracze ich nie widzą. Wygląd wozów, napisy i tablice są wymyślone na wzór polskich.
+   - Pomiar (Wysoka): 13,7 ms na klatkę bez służb i 13,5–13,8 ms, gdy pracują.
+
+Nowe, dokładne elewacje widać od Średniej wzwyż. Niska i Oryginalna mają prostsze ściany bez wnęk.
+
+**Naprawione przy końcowej kontroli:** gdy inny gracz wychodził z gry albo zmieniał hulajnogę, u pozostałych gra stawała (w `multiplayer.js` brakowało importu `freeMemory`). Pilnuje tego test.
+
+**Sprawdzone w grze:** wszystkie poziomy grafiki oprócz Ultra, dzień i noc, powódź, pociąg towarowy, 40 przycisków panelu świata, ciężarówka z bronią i gra w dwóch kartach naraz. **Niesprawdzone:** dźwięki na słuch, dwa osobne komputery, strzał z okna mieszkania.
+
+## Stadion Miejski w Rybniku (24 grudnia 2026)
+
+Stoi przy ul. Gliwickiej, na północ od Żużlowej. Widać go na wszystkich poziomach grafiki i na mapie (M). Trzy zdjęcia od użytkownika były tylko wzorem: model jest zrobiony od zera, bez kopiowania obrazów. Położenie i wymiary pochodzą z mapy gry i wysokości terenu.
+
+- **Liczby** (`src/stadium.js`): tor żużlowy ok. 358 m, bieżnia ok. 400 m, trybuny, bramy, ściany i wysokość, po której się chodzi i jeździ. Zmiana liczby zmienia od razu wygląd i kolizje.
+- **Wygląd:** `stadiumModel.js` (tor, murawa, bandy, boisko z bieżnią), `stadiumStands.js` (trybuny, dach, maszty), `stadiumBuildings.js` (budynek klubu, wieża z ekranem, namioty), `stadiumShapes.js` (wspólne kształty i światło masztów).
+- **Wjazd:** otwarta brama w północno-wschodnim łuku, od drogi dojazdowej. Po torze da się jeździć, a na trybuny wejść i wjechać.
+- **Bomba** burzy trybuny, maszty i budynki, a noc zapala reflektory i ekran.
+- Stare bloki z mapy w tym miejscu znikają przy wczytaniu (`isStadium`), a pliki map są bez zmian.
+
+**Wymyślone lub przybliżone:** wysokości budynków i masztów, reklamy na bandach, obraz na ekranie, namioty i maszyna startowa. Las po drugiej stronie Gliwickiej jest rzadszy niż naprawdę.
+
+**Sprawdzone:** 726 testów. W przeglądarce: dzień i noc, wszystkie poziomy grafiki, mapa, okrążenie toru, wejście i wjazd na trybunę oraz wygląd ruin (włączonych ręcznie, bez zrzucania bomby).
+
+**Czas klatki** (1600 × 900, z murawy, w nawiasie bez stadionu): Średnia 10,0 ms (7,8), Wysoka 12,5 (9,9), Ultra 14,3 (10,9). Zbudowanie stadionu przy dojeżdżaniu trwa ok. 30 ms.
+
+**Nie sprawdzono:** stadionu w multiplayerze i na słabszym komputerze.
+
+## Gracz, autobusy, sklepy i drobne życie (23 grudnia 2026)
+
+Wszystko działa od jakości Średniej wzwyż. Niska i „Oryginalna grafika” wyglądają jak dawniej, z jednym wyjątkiem: koła kręcą się teraz wszędzie.
+
+- **Gracz, boty i inni gracze** (`assets/people/rider/`, `src/realRider*.js`): prawdziwe ciało ze szkieletem i wszystkie ubrania ze studia. Skrypty: `tools/buildRider.py` i `tools/rider/` (szafa: `wear.py`, krojenie siatek: `sewing.py`).
+- **Hulajnogi i e-crossy** (`rideKit.js`, `realRide.js`, `realScooterFrame.js`, `realEcrossFrame.js`, `rideWheels.js`): nowe ramy, opony z bieżnikiem, szprychy, tarcze i łańcuch. **Koła kręcą się zgodnie z przejechaną drogą** (`wheelSpin.js`).
+- **Autobusy** (`buses.js`, `streetBus.js`): stają na przystankach, otwierają drzwi, a czekający wsiadają (`waiters.js`, `busStops.js`). Ludzie siedzą też na ławkach i przy stolikach.
+- **Sklepy** (`shopPlan.js`, `shopFronts.js`, `shopWindows.js`): 230 ścian z witrynami, szyldami i markizami, w nocy podświetlone. Do tego 53 stoliki kawiarni, 17 słupów ogłoszeniowych i 35 billboardów (`streetGarden.js`). Miejsca liczy `tools/buildStreets.js`.
+- **Przechodnie:** jest ich 22 różnych, a powtórzona osoba dostaje inne ubranie i włosy (`peopleColors.js`).
+- **Rowerzyści** (`cyclists.js`, `streetBike.js`): pięcioro na ścieżkach, omijają ludzi i zwalniają w zakrętach.
+- **Psy na smyczy** (`streetDogs.js`, lista właścicieli: `OWNERS`): labrador, owczarek i terier. Gdy właściciel upadnie, pies czeka przy nim.
+- **Gołębie** (`pigeons.js`) dziobią przy stolikach i ławkach. Płoszy je hulajnoga, auto, rower, człowiek i strzał.
+- **Liście** (`leaves.js`): spadają z drzew, niesie je wiatr, a przejeżdżający je porywa. Gołębie i liście rysuje `streetWildlife.js`.
+- **Zwierzęta z Blendera** (`assets/animals/`): `blender --background --python-exit-code 1 --python tools/buildAnimals.py`, po `--` można podać nazwy.
+- **Poprawka kamery z 3. osoby (V):** na ulicach niżej niż start spojrzenie w górę odrzucało kamerę setki metrów od gracza i zostawało samo niebo. Kamera liczy teraz wysokość od ziemi pod graczem (`ground` w `chaseCamera.js`).
+- **Poprawka:** w studiu nie było widać hulajnóg i e-crossów. Ruch na ulicy przeszedł z `escooterFlow.js` do `liveStreet.js`, żeby plik nie miał ponad 300 linii.
+
+**Wymyślone:** nazwy sklepów, plakaty i reklamy, kolory, numery linii i rejestracje autobusów. Na prawdziwe potrzebne są zdjęcia.
+
+**Sprawdzone:** 713 testów. W przeglądarce: dzień i noc, wszystkie poziomy grafiki, wyłączniki 2 i 3, słaba i mocna bomba, salto na rampie, upadek po uderzeniu w ścianę, boty oraz multiplayer z dwoma udawanymi graczami na tym samym komputerze.
+
+**Czas klatki na Rynku** (1600 × 900, nieruchoma kamera): Niska 4,0 ms, Oryginalna 6,8, Średnia 9,7, Wysoka 12,3. Najwięcej kosztują drzewa i budynki ze zdjęć.
+
+**Nie sprawdzono:** jak trzepot skrzydeł brzmi na słuch, gry na słabszym komputerze i multiplayera przez internet.
+
+## Samochody i przechodnie z Blendera (23 grudnia 2026)
+
+Nowe modele działają w Escooter Life od jakości Średniej wzwyż. Niska, „Oryginalna grafika” i tryb napadów wyglądają jak dawniej i nic nowego nie pobierają.
+
+- **Samochody** (`assets/cars/rybnik.glb`, `src/streetCars.js`): sedan, hatchback, SUV, sportowy, van, kombi, taksówka i radiowóz, w ruchu, na parkingach i w policji. Koła się kręcą, w nocy świecą lampy. Wymiary: `tools/cars/designs.py`.
+- **Przechodnie** (`assets/people/rybnik/`, `src/streetPeople.js`): 14 osób (teraz 22, opis wyżej) w różnym wieku, z chodem i staniem. Krok jest dopasowany do prędkości, starsi chodzą wolniej (`STREET_PEOPLE` w `src/characterLooks.js`). Wygląd: `tools/people/looks.py`, ruch: `tools/people/motion.py`.
+- **Odtworzenie modeli** (Blender 5.3, w katalogu gry): `blender --background --factory-startup --python-exit-code 1 --python tools/buildCars.py` oraz `blender --background --python-exit-code 1 --python tools/buildPeople.py`. Po `--` można podać imiona, np. `-- anna jan`. Ludzie wymagają dodatku MPFB z paczką „MakeHuman system assets”.
+- **Sprawdzone:** 685 testów. W przeglądarce: dzień, noc, taniec, olbrzymy, bomba, jakość Niska, Średnia i Wysoka.
+- **Czas klatki** (Wysoka, 1920 × 1080, start): przechodnie i auta w ruchu razem +0,6 ms (18,4 → 19,0). Parkingi przy starcie ok. +2 ms, mierzone w mniejszym oknie. Liczb nie można porównać z tabelą etapów 11–15, bo tam pomiar był inny.
+- **Uproszczenia:** auta tego samego rodzaju mają tę samą rejestrację.
+- **Nie sprawdzono:** pościgu policji z nowym radiowozem (sam patrol tak).
+
+## Etapy 11–15 – jazda po górkach, światło, przyroda, elewacje i miejsca (22 grudnia 2026)
+
+[14 porównań „przed i po”](podglad/index.html#zalew) z tych samych miejsc, w jakości Ultra. Nowy wygląd działa od jakości Średniej wzwyż. Niska i „Oryginalna grafika” wyglądają jak dawniej. Jazda po górkach (etap 11) działa wszędzie tak samo.
+
+### Etap 11 – jazda i chodzenie po terenie
+
+- Ciężar ciągnie w dół: hulajnoga pod górę zwalnia, z góry się rozpędza. Auta, boty, radiowozy i piesi też zwalniają pod górę. Liczby: `src/slopes.js`.
+
+### Etap 12 – światło i atmosfera
+
+- Dzień, zachód i noc mają własne słońce albo księżyc, kolor dali i odbicia w szybach. W deszczu niebo jest szare. Liczby: `src/daytime.js`, wspólne dla shaderów: `src/atmosphere.js`.
+
+### Etap 13 – nawierzchnie, roślinność i woda
+
+- Zalew, rzeki i powódź mają fale, odbicia i jaśniejszy brzeg (`src/waterShader.js`).
+- Przy jezdniach są krawężniki, kratki ściekowe, studzienki, łaty na asfalcie i chwasty (`src/roadside.js`, `src/roadsideModel.js`).
+- Trawa blisko gracza to prawdziwe źdźbła poruszane wiatrem (`src/grassModel.js`). Zdjęcia łąki `meadow*.jpg` nie są już używane, ale zostały w katalogu.
+- Mapa okolicy do odbić i trawy działa teraz w całym Rybniku, a nie tylko przy starcie (`src/landscapeMap.js`, `src/landscapeGrid.js`).
+
+### Etap 14 – elewacje
+
+- Okna mają wnęki i pokoje za szybą, ściany kurz i zacieki, a po zmroku świeci część okien (`src/facadeShader.js`, `src/facadeCells.js`).
+
+### Etap 15 – żyjące miasto i znane miejsca
+
+- **Sygnalizacja:** 58 sygnalizatorów z OpenStreetMap. Auta stają na czerwonym (`src/trafficLights.js`, `tools/trafficSignals.js`). Trzy punkty pominięto, bo nie było tam miejsca na słup.
+- **Deszcz i noc:** ulice mokną i schną, są kałuże (`src/wetStreet.js`). Latarnie oświetlają ziemię i ściany, auta i nasza hulajnoga mają światła (`src/nightLights.js`, `src/lampLight.js`). Zniknęły płaskie plamy pod latarniami, które na pochyłej ulicy wyglądały jak jasny pas z prostą krawędzią.
+- **Dźwięki ulicy:** ptaki, szum aut, deszcz i głosy przechodniów (`src/streetSounds.js`).
+- **Bazylika** (`src/basilica.js`, `src/basilicaInside.js`, `src/church.js`): nowy model i wnętrze, do którego można wejść.
+- **Ratusz i dworzec** (`src/townHall.js`), **galerie, markety i ok. 40 hal** (`src/mallModel.js`, `src/mallPlan.js`).
+- **Elektrownia i wieże bazyliki** są widoczne z daleka (`src/powerPlant.js`, `src/skyline.js`).
+- Nowe znane miejsce dopisuje się w `src/cityPlaces.js`, a wspólne części modeli są w `src/placeParts.js`.
+
+### Decyzje podjęte bez pytania (do oceny)
+
+- Bazylika jest otwarta od jakości Średniej. W Niskiej i oryginalnej grafice zostaje zamknięta.
+- W nocy jest jaśniej niż naprawdę, żeby dało się jeździć bez latarni.
+- Deszcz nie pada pod dachem miejsc, do których można wejść.
+- Kominy i chłodnie widać z całego miasta, choć zwykłe domy znikają po 600 m.
+
+### Uproszczenia i braki
+
+- **Stadion** wtedy nie powstał, bo w danych mapy nie ma jego nazwy ani obrysu. Zrobiony 24 grudnia według zdjęć (opis na górze).
+- Wysokości kominów i chłodni oraz detale bazyliki, ratusza, dworca i galerii są przybliżone. Obrysy są z mapy.
+- Modele aut i ludzi się nie zmieniły. Ceglane budynki kampusu dalej nie walą się po bombie.
+- Nie sprawdzono: jak dźwięki ulicy brzmią na słuch, trybu Boga z nowym horyzontem i reflektora w multiplayerze (inni gracze go nie mają).
+
+### Sprawdzone
+
+- 683 testy. W przeglądarce: jazda, światła, noc, deszcz, burza, panel ciężarówki, zwykła bomba i bomba o mocy 500 000 oraz wszystkie poziomy grafiki.
+- Czas rysowania klatki w ms, przed etapem 11 → po etapie 15 (Wysoka, 1920 × 1080, nieruchoma kamera, bez aut i ludzi): start 14,6 → 15,4; Rynek 13,7 → 15,2; Rynek nocą 14,8 → 16,6; Chrobrego 15,7 → 17,8; kampus z góry 21,6 → 23,7; wzgórze 9,8 → 11,1; bazylika 10,2 → 12,1.
+- Zużycie Higgsfield: 0 kredytów. Blender 5.3 działa z wiersza poleceń, ale nie był potrzebny.
+
+### Poprawki z 23 grudnia 2026
+
+- **Bazylika:** drzwi było widać otwarte, ale stała w nich niewidzialna ściana. `joinCity` trzymał osobne kopie budynków do rysowania i do kolizji. Teraz to te same obiekty, więc oznaczenia budynku (np. `church`) działają w obu miejscach. Sprawdzono w grze przejście od drzwi pod ołtarz.
+- **Menu:** opcje grafiki są tylko w Ustawieniach. Wcześniej było je widać także na ekranie głównym.
+
+## Etap 10 – ukształtowanie terenu Rybnika
+
+[Siedem porównań z włączonym i wyłączonym terenem](podglad/index.html#ascent) w Escooter Life. Ujęcia mają ten sam kierunek i wysokość nad ziemią. Najlepiej zacząć od podjazdu na Malinowej, gdzie różnica wynosi ok. 14 m na odcinku 119 m.
+
+- Źródłem wysokości jest [Numeryczny Model Terenu GUGiK](https://www.geoportal.gov.pl/pl/dane/numeryczny-model-terenu-nmt/). Z usługi WCS pobrano 20 arkuszy z próbkowaniem co 2 m w układzie PL-KRON86-NH. Po przeliczeniu i wygładzeniu wysokości w granicach opracowania wynoszą ok. 205–330 m n.p.m. Poziom startowy przy Orzepowickiej odpowiada ok. 247 m n.p.m.
+- Gra korzysta z lokalnego pliku `assets/maps/rybnik-terrain.bin` (21,4 MB). Ten plik należy dołączyć również przy przenoszeniu gry na inny serwer. Dane rozpakowuje gra. Przy braku pliku lub błędzie odczytu gra przechodzi na płaską mapę. Wysokości fizyki są niezależne od jakości grafiki. W oddali maleje szczegółowość siatki gruntu.
+- Ulice i place dopasowano do gruntu, a budynki otrzymały poziome podstawy i fundamenty. Nachylenie wpływa na kamerę, pochylenie i prędkość hulajnogi. Przy starcie, na dwóch parkingach, przy Praktikerze, na boisku, placu zabaw, pumptracku, w skateparku i przy moście nad Nacyną lokalnie wyrównano teren. Pumptrack zachował profil górek.
+- Model gruntu nie określa wysokości jezdni na wiaduktach. Zwykłe skrzyżowania wielopoziomowe i tory nadal korzystają z przybliżonego profilu. Wyrównano lustro Zalewu Rybnickiego. Mniejsze zbiorniki i cieki podążają za siatką terenu. Przy stromych skarpach lokalne połączenia nawierzchni z budynkami mogą wymagać korekt.
+- Sprawdzono 257 testów automatycznych oraz w Chrome m.in. jazdę, wejście do klatki i studia, ponowne wczytanie dzielnicy, pogodę, tryb awaryjny bez pliku NMT oraz 57 par zdjęć w galerii.
+
+Odtworzenie danych z katalogu gry wymaga Pythona z Pillow, NumPy, Shapely i pyproj oraz curl.exe. Uruchom kolejno `python -B tools/fetchTerrain.py` i `python -B tools/buildTerrain.py`. Pliki źródłowe w `node_modules/.rybnik/nmt` są potrzebne tylko do przebudowy.
+
+### Poprawka po etapie 10 – broń, wybuchy i powódź na wzniesieniach (22 grudnia 2026)
+
+- Po dodaniu terenu kamera stała na prawdziwej wysokości, a cele, ziemia i wybuchy były liczone od poziomu startu. Strzały chybiały prawie wszędzie poza okolicą startu.
+- Strzały, wybuchy, meteoryty, bomby i fajerwerki korzystają teraz z wysokości gruntu. Tak samo w trybie Boga: pioruny, olbrzymy, chmura, obrazki zamiast ludzi i aut oraz celowanie wzrokiem. Pocisk zatrzymuje się też na zboczu.
+- Nowe rzeczy na mapie stawiaj przez `aboveGround(miejsce, metry)` z `src/pumptrack.js`. Promień do ziemi liczy `groundDistance`.
+- Przechodzi 635 testów. W przeglądarce sprawdzono prawdziwe moduły broni i bomb przy ciężarówce, na starcie i na Malinowej.
+- Powódź zalewa doliny, a wzniesienia zostają suche (decyzja autora gry). Woda ma w całym mieście jeden poziom, jak jezioro. Głębokość liczymy przy ciężarówce w dolinie Nacyny (`floodLevel` w `src/powers.js`), więc niżej jest głębiej. Zwykła powódź (0,7 m) obejmuje ok. 18% punktów dróg, boskie 25 m ok. 72%, a 40 m ok. 89%. Pod wodą widać na 32 m. Woda jest tylko widokiem: nie spowalnia hulajnogi i nie rusza aut ani ludzi.
+- Burzenie miasta i boskie zmiany domów (wysokość, kształt) też liczą wysokość od ziemi w danym miejscu. Wcześniej w dolinach domy stały dalej, a na wzgórzach zapadał się sam teren. Shader dostaje mapę wysokości okolicy gracza (`src/cityGround.js`, 2 km co 4 m). Odświeża się co 200 m i tylko wtedy, gdy miasto leży albo jest wygięte.
+- Trawa, ulice i woda zmieniają po bombie tylko kolor. Latarnie, znaki i przystanki zostają całe, bo mają oznaczenie `strong`.
+- Po poprawce burzenia przechodzi 637 testów. W przeglądarce obejrzano ruiny na wzgórzu, w dolinie i na starcie, falę w połowie drogi oraz odbudowę. Bombę i powódź z panelu w ciężarówce sprawdzono później, przy etapie 15.
+
+## Etap 9 – dane Geoportalu w całym Rybniku
+
+[Osiem porównań z tym samym ustawieniem kamery](podglad/index.html#dense) pokazuje różnice względem etapu 8. Wymagana jest jakość Średnia, Wysoka lub Ultra.
+
+- Spośród 42 533 obrysów z gry dopasowano 32 547 (76,5%). W tej liczbie jest 19 563 dachów skośnych po triangulacji w Blenderze, 2 458 płaskich z LoD2 i 10 526 budynków z wysokością LoD1 oraz przybliżonym dachem. W 151 przypadkach Blender odrzucił niepewną siatkę i pozostała wysokość LoD1.
+- Pozostałe 9 986 obiektów zachowuje dotychczasowe modele, w tym obszary kampusu, Praktikera, Rynku i obiekty indywidualne. Budynki wciąż korzystają z obrysów i kolizji gry. Kształty dachów pochodzą z 2017 r., nowsze dane wysokościowe z 2024 r. Elewacje i otoczenie generowane automatycznie są przybliżone. Dodatkowe drzewa z pomiaru nadal obejmują rejon startowy.
+- Plik `assets/maps/rybnik-pilot.json` zawiera 1000 obiektów przy starcie, części fasad, drzewa i spis sektorów. Dołącz do niego katalog `assets/maps/districts` z 144 plikami o łącznym rozmiarze 14,7 MB. Gra pobiera do czterech sektorów jednocześnie w promieniu 810 m i zwalnia ich dane po oddaleniu o 1200 m. Błąd pobierania pozostawia podstawowy wygląd i pozwala ponowić próbę po 30 sekundach.
+- Sprawdzono 232 testy, odczyt każdego sektora przez lokalny serwer, 50 par w galerii oraz teleportację i powrót w Chrome. Na RTX 5080 Laptop GPU w trybie Ultra przy oknie 1280 × 800 w krótkich próbach po wczytaniu terenu uzyskano 108 kl./s przy Emilii Plater, 122 przy Kościuszki i 236 przy Pawła Semana. To pomiary z nieruchomą kamerą przez 120 klatek. Nie obejmują doczytywania po teleportacji.
+- Zużycie Higgsfield w etapie 9 wyniosło 0 kredytów.
+
+## Etap 8 – kampus nad Nacyną i opuszczony Praktiker
+
+[12 porównań z gry na Ultra](podglad/index.html#campus) obejmuje [boisko](podglad/index.html#pitch), [uczelnię](podglad/index.html#college), [wejście do Praktikera](podglad/index.html#tower) oraz [wnętrze hali](podglad/index.html#sky).
+
+- Zrzuty przekazane przez użytkownika posłużyły do określenia proporcji, palety i układu obiektów. Obrysy i ścieżki pochodzą z mapy gry. Wysokości dachów, detale elewacji, zieleń i wyposażenie parku są przybliżone.
+- Kampus ma siedem indywidualnie opracowanych budynków, boisko z przejazdem przez dwie furtki, okrągłe place, ogrody i Most Zakochanych z barierkami. Gra zachowuje powiększoną pętlę pumptracku. Cały skatepark z rampami przeniesiono około 470 m na wschód od boiska, żeby go nie zasłaniał. To lokalizacja w grze.
+- W Praktikerze wejście znajduje się po stronie parkingu pod trójkątnym szyldem. Zrzuty nie pokazywały środka. Wnętrze jest interpretacją opuszczonego marketu z uszkodzonymi świetlikami i dwoma przejezdnymi ciągami między regałami. Drobne rekwizyty są dekoracją.
+- W panelu świata w sekcji „Pojazdy i miejsca” są skróty „Kampus nad Nacyną”, „Skatepark” i „Do Praktikera”. Na mapie po przybliżeniu oznaczono też boisko.
+- Przeszło 228 testów. W Chrome sprawdzono 42 pary ujęć w galerii. W etapie 8 zużyto 0 kredytów Higgsfield.
+
+## Etap 7 – samochody i wyposażenie ulic
+
+[Sześć par ujęć przed i po zmianach](podglad/index.html#autos) pokazuje samochody, przejścia, wiaty oraz zieleń przy ławkach. [Orzepowicka nocą](podglad/stage7-night.jpg) pokazuje oświetlenie latarni. Wszystkie ujęcia wykonano w grze na Ultra.
+
+- Wysoka i Ultra włączają nowe modele zwykłych aut w ruchu i 46 samochodów na dwóch parkingach. Nadwozia, szyby, felgi, opony, lusterka, reflektory i tablice powstają z geometrii współdzielonej przez pojazdy. Odbicia korzystają z uproszczonej mapy wysokości. Radiowozy zachowały poprzednie modele.
+- Od jakości Średniej wczytuje się 1035 przejść, 1609 znaków przejścia, 576 znaków ustąpienia pierwszeństwa i 115 znaków STOP. Z 363 przystanków 207 ma wiaty, pozostałe mają słupki. Na mapie dodano również 346 ławek, 125 koszy i 1769 latarni. Nocą pod oprawami pojawia się symulowane światło.
+- Dane pochodzą z OpenStreetMap. Dopasowanie do uproszczonych ulic, ustawienie znaków i 76 uzupełniających latarni koło startu są przybliżone. Wiaty mają wspólny wzór, a tablice rozkładowe są dekoracyjne. Nowe obiekty nie zmieniają kolizji, tras aut ani zachowania pieszych. Przystanki nie uruchamiają komunikacji autobusowej.
+- Do odtworzenia warstwy z lokalnych danych służy `node tools/buildStreets.js`. Opcjonalnie `node --use-system-ca tools/streetData.js` odświeża wcześniej plik punktów OSM. Źródła i licencję opisuje `assets/maps/CREDITS.txt`.
+- Przeszło 218 testów. W Chrome sprawdzono tryby Średnia, Wysoka i Ultra, wejścia do budynku, hulajnogę, powrót po wyładowaniu terenu, pogodę i noc oraz 30 par w podglądzie.
+- W etapie 7 zużyto 0 kredytów Higgsfield. Limit dla całego projektu pozostaje równy 100 kredytów.
+
+## Etap 6 – światło dzienne, cienie i materiały
+
+[Sześć nowych porównań z tych samych punktów na mapie](podglad/index.html#light). Zrzuty z Escooter Life wykonano w jakości Ultra. Ruch uliczny i przechodnie różnią się między ujęciami.
+
+- Od jakości Średniej zmienia się oświetlenie całej mapy Rybnika, zasięg cieni, wygląd nieba przy horyzoncie, asfalt, kostka, pasy, lakier i szyby aut. Cienie przesuwają się o pełne piksele mapy cienia. Zużycie asfaltu zależy od osi i szerokości drogi. Parkingi mają osobny wariant bez kolein.
+- Wysoka i Ultra dodają cieniowanie miejsc styku z bufora głębokości i łagodne przejście świateł do bieli. Wymaga to obsługi EXT_color_buffer_float. Przy jej braku oraz we wnętrzach gra rysuje scenę bez tego efektu.
+- W obszarze pilotażowym trawniki mają zróżnicowaną barwę i ślady przy chodnikach. Zmieniono też kształty koron oraz nasadzenia przy Orzepowickiej. Układ ulic, zasady jazdy, kolizje i obszar 1000 szczegółowych budynków pozostały bez zmian. Ślady opon, wygląd zieleni i odbicia na autach są symulowane.
+- Testy obejmowały 214 przypadków oraz podgląd w Chrome w ustawieniach od Niskiej do Ultra. Sprawdzono zmianę rozmiaru okna, dzień, noc, deszcz, mgłę, hulajnogę, klatkę schodową, studio i ponowne wczytanie osiedla. Wszystkie 24 pary w podglądzie działają.
+- Higgsfield w etapie 6 zużył 0 kredytów. Limit 100 kredytów nadal dotyczy całego projektu.
+
+## Etapy 4–5 – budynki i zieleń na Maroku-Nowinach
+
+[Pięć nowych porównań z etapu 3 i etapów 4–5](podglad/index.html#garden) pokazuje te same miejsca w jakości Ultra. W Escooter Life szczegóły działają od jakości Średniej. Wysoka i Ultra zwiększają ich zasięg i włączają dodatkową fakturę powierzchni.
+
+- Generator nadal obejmuje 1000 budynków wokół Orzepowickiej. Blender przygotowuje wspólne elementy, a gra rozmieszcza je w okolicy gracza. W tej próbie wyznaczono miejsca na 621 kominów i 185 anten. Dodano rynny, ślady zużycia elewacji, donice i krzesła na balkonach.
+- Szyby odbijają niebo i przybliżony układ budynków oraz zieleni. Odbicia pomijają ruchome obiekty. Zasłony i widoczne za szkłem wyposażenie są dekoracją. Nie dodano nowych dostępnych wnętrz.
+- Automat rozmieścił odcinki ogrodzeń przy 432 domach oraz 263 podjazdy. Kształt działek, położenie płotów, okna i dodatki na dachach są przybliżone. Nowe płoty i rośliny nie mają kolizji.
+- W pobliżu gracza drzewa mają przestrzenne korony, pnie i gałęzie. Dalej gra wyświetla uproszczone modele. Krzewy, kępy trawy i liście korzystają z tekstur Poly Haven. Źródła podano w `assets/textures/CREDITS.txt`.
+- Sprawdzono 187 testów związanych z grą, powrót na osiedle po wyładowaniu terenu, oba wejścia przy Orzepowickiej 18A i 18 par zdjęć w podglądzie.
+
+**Higgsfield** – limit użytkownika wynosi 100 kredytów łącznie na cały projekt. W etapach 4–5 zużyto 0 kredytów. Wcześniejsze zużycie pozostaje nieustalone. Przed płatnym generowaniem należy je uwzględnić w bilansie projektu.
+
+## Kopia lokalna – generator, próba 1000 budynków
+
+[Pięć par ujęć przed i po zmianie](podglad/index.html#balcony) pokazuje wyniki automatycznej generacji wokół punktu startowego. Jakość Średnia, Wysoka lub Ultra w Escooter Life włącza warstwę. Niska i Oryginalna oraz brak pliku `assets/maps/rybnik-pilot.json` pozostawiają poprzednią zabudowę.
+
+- Spośród 42 533 obrysów gry automat dobrał 32 547 par z Geoportalem (co najmniej 63% stosunku powierzchni przecięcia do sumy, z wykluczeniami). Do gry trafia pierwsze 1000 według odległości od startu. 698 domów, 108 bloków, 18 garaży, 8 sklepów i 168 pozostałych obiektów według klasyfikacji gry.
+- Zgodne obrysy i wysokości z dwóch roczników pozwoliły odtworzyć 498 dachów skośnych i 78 płaskich z LoD2. Pozostałe 424 budynki korzystają z wysokości LoD1 oraz dachu przybliżonego. Gra zachowuje obrysy OSM i dotychczasowe kolizje. Widoczna wysokość może odbiegać od pierwotnej wysokości używanej przez mechanikę.
+- Blender eksportuje dachy i wspólne moduły. Gra składa ściany z jednego atlasu proceduralnego, dobiera kolory, piętra, okna, balkony i wejścia. To dekoracje, bez wnętrz. Parapety, balkony i daszki pojawiają się w pobliżu gracza, listwy i cokoły do ok. 300 m. Szczegóły przełączają się grupami. Wczytywanie miasta nadal odbywa się kwadratami o boku 250 m.
+- Automat wyznaczył 749 dojść i 2666 krzewów. Z czterech arkuszy GUGiK wybrano 3584 drzewa w promieniu ok. 820 m. Miejsca i wysokości pochodzą z pomiaru, korony są przybliżone. Nowa zieleń jest dekoracyjna. Źródła i przekształcenia opisuje `assets/maps/CREDITS.txt`.
+
+### Obiekty do indywidualnego wykonania
+
+1. **Kampus wraz z pumptrackiem**. W pierwszej kolejności sprawdzić położenie zakrętów, profile górek, dojazdy i nawierzchnie względem aktualnych materiałów. Zachować możliwość przejazdu całej pętli. Współrzędne strefy ochronnej gry X 1080–1400 m, Z od −230 do 240 m.
+2. **Praktiker przy Żorskiej**. Osobno odwzorować zewnętrzną bryłę, otoczenie, wjazd oraz wnętrze na podstawie dostępnych materiałów. Sprawdzać szerokość przejazdu hulajnogi i zgodność ścian z kolizjami. Strefa X 2690–2990 m, Z 680–905 m.
+3. Rynek z ratuszem, bazylika, Focus Park, Plaza, stadion (gotowy, opis na górze), elektrownia, dworzec i inne miejsca z indywidualnymi wnętrzami. Przed rozszerzeniem zasięgu zweryfikować granice tych miejsc. Obecny generator pomija Rynek, strefy 1 i 2, bryły z szyldami i ręcznie przygotowane modele.
+
+### Powtórzenie generacji
+
+Z katalogu projektu w PowerShell uruchomić `& .\tools\buildDistrict.ps1`. Od etapu 9 skrypt domyślnie odtwarza dane dla całego miasta. Potrzebne są Python, Blender 5.2 oraz Node.js. Parametr `-Blender` przyjmuje ścieżkę do programu. Źródła i zależności narzędzi są w ignorowanym `node_modules/.rybnik`. Po przeniesieniu gry bez tego katalogu opcja `-Prepare` pobiera brakujące pliki tylko na potrzeby ponownej generacji. Gra w przeglądarce korzysta z gotowych plików JSON.
+
+Opcjonalny parametr `-Limit 1000` ogranicza wynik do obszaru pilota i zastępuje aktywny indeks. Uruchomienie bez limitu przywraca pełny zestaw. Przy aktualizacji źródeł GUGiK trzeba ponownie sprawdzić rozmiary paczek, zakresy bajtów czterech arkuszy i liczbę dopasowań w teście `districtStream.test.js`.
+
+## Kopia lokalna – Orzepowicka 4 i 6A, etap 2
+
+- [Porównanie etapów](podglad/index.html#six) obejmuje cztery nowe pary ujęć w jakości Ultra. Pierwsze cztery widoki bloku 18A nadal są dostępne w sekcji „Etap 1”.
+- Trzy ściany dwóch bloków korzystają ze [zdjęcia Kamila Czaińskiego z 2022 r.](https://commons.wikimedia.org/wiki/File:Rybnik,_Maroko-Nowiny,_bloki_ulica_Orzepowicka.jpg). Na ścianie bloku 6A widać napis „Orzepowicka 6”. Plik `src/orzepowickaPhotos.js` dopasowuje fragmenty zdjęcia do obrysów OSM 35553219 i 35553225. W miejscach zasłoniętych przez drzewa i samochody powtarzają się inne okna. Pozostałe ściany są generowane. Wejścia są dekoracyjne.
+- Dwa parkingi mają 46 nieruchomych samochodów z dotychczasowych modeli Kenney. Ich obrysy działają na każdym poziomie grafiki, również przy teleportacji. Rozmieszczenie aut, oznakowanie, wiata, zieleń i detale jezdni są przybliżone. Krawężniki i nowe drzewa nie blokują ruchu.
+- Zdjęcie i krawężniki pojawiają się przy jakości od Średniej wzwyż. Brak pliku zdjęcia przywraca zwykłe elewacje. Sprawdzono to w Chrome, podobnie jak jazdę, wejścia do studia i klatki 18A, powrót na osiedle i lokalne połączenie z grą. Przeszło 181 wybranych testów, w tym 4 w `tests/estateStreet.test.js`. Bez próby z drugim komputerem.
+
+## Kopia lokalna – Orzepowicka 18A (21 grudnia 2026)
+
+Pierwszy obszar z dokładniejszą grafiką w Escooter Life. Zmiany tylko w tej kopii, bez publikacji.
+
+- W menu Ustawienia są cztery poziomy jakości i opcja „Oryginalna grafika”. Domyślnie działa Wysoka. Wybór zapisuje się po kliknięciu Gotowe. Poziom Niska korzysta ze starszej bryły.
+- Porównanie czterech ujęć z Chrome jest w [podglad/index.html](podglad/index.html). Można otworzyć ten plik bez serwera. Lokalną grę uruchamia polecenie `node server.js --local` (domyślny port 8080).
+- Nowy model GLB obejmuje blok nr 18 z wejściem 18A. Elewacja balkonowa wykorzystuje [zdjęcie Kamila Czaińskiego](https://commons.wikimedia.org/wiki/File:Rybnik,_Maroko-Nowiny,_blok_Orzepowicka_18.jpg) z 2022 r. Zasłonięte loggie wykorzystują fragmenty innych pięter. Front od ulicy korzysta z istniejącego schematu kolorów i okien gry. Wejście, dach i nasadzenia są przybliżone. Nowa zieleń i latarnie są dekoracją, bez dodatkowych kolizji.
+- Po zmianie układu w `src/orzepowicka18.js`, obrysu lub położenia wejść trzeba odtworzyć GLB z katalogu gry poleceniem `blender --background --factory-startup --offline-mode --python-exit-code 1 --python tools/buildOrzepowicka18.py` (Blender 5.2, Node.js). Model i oddzielne tekstury łączy `src/districtGraphics.js`. Źródła i licencje są w `assets/textures/CREDITS.txt`.
+- Podczas testów w Chrome sprawdzono zmianę poziomu szczegółów z odległością, brak pliku GLB, wejścia do studia i klatki, wsiadanie na hulajnogę, wyładowanie i ponowne wczytanie kwadratu oraz lokalne połączenie z serwerem. Przeszło 177 wybranych testów, w tym trzy nowe w `tests/estate.test.js`. Gra nie była testowana z drugim komputerem.
+
+## Wcześniejszy stan projektu
+
+Stan na 20 grudnia 2026. Gra przechodziła wszystkie testy (602 testy).
 
 ## 📌 Na czym skończyliśmy (20 grudnia 2026)
 
@@ -150,7 +422,7 @@ Po każdej zmianie w `src/room.js` i plikach, których używa, trzeba wysłać n
 - **Tricki w powietrzu:** na rampie strzałki ↑ salto do przodu, ↓ backflip, ← → obrót 360. W zwykłym świecie strzałki tylko lekko przechylają (do ok. 30 stopni), bo pełne obroty były tam za mocne. Wszędzie: **R** stanie w powietrzu, **Q** bez rąk. Po puszczeniu strzałki hulajnoga sama wraca kołami w dół, a złe lądowanie na rampie = upadek. **Spacja** podskakuje teraz też na zwykłej hulajnodze. Liczby: `AIR` w `airTricks.js`. Żeby inni gracze widzieli salta, trzeba wysłać na nowo serwer (`npm run wyslij-serwer`).
 - **Druga dostawa (30 modeli):** Dualtron X Limited (101), New Storm Limited (100), Victor Luxury+ (80), Achilleus (72), Togo (40); Kaabo Mantis King GT (70), Mantis X Plus (50), Wolf Warrior X Pro (70); KuKirin G4 (70), G3 (50), G2 Pro (45), S1 Max (25); VSETT 9+ (53) i 8 (40); InMotion Climber (38) i S1 (30); Segway GT3 Pro (80), GT2 (70), GT1 (60), ZT3 Pro (40); Teverun Fighter Supreme (120); Apollo Pro (70), Phantom V3 (66), Go (44); Motus PRO 10 GT (74) i Scooty 10 (20); Joyor S10-S (65), NIU KQi3 Max (35), Varla Eagle One Pro (65), Unagi Voyager (32). Prędkości są od producentów i ze sklepów (źródła czasem się różnią), a kolory, kształty i liczniki nowych marek są uproszczone, **bez sprawdzania na zdjęciach**. Miejsca na więcej modeli: trzeba dopisać rząd w `PARKING.rows`.
 - **Oryginalne liczniki** (`scooterDisplays.js`, rysowane ze zdjęć): Dualtron ma Minimotors EY4, KuKiriny sześciokątny ekran, Kaabo ekran z głową wilka, VSETT dwa zegary, NAMI kolorowy pierścień, InMotion łuk i 2WD, Segway i Xiaomi wąski panel, Joyor ekran z numerem biegu. Bateria jest zawsze pełna, bo w grze jej nie ma.
-- **Widok z trzeciej osoby (V):** pieszo, na hulajnodze i e-crossie widać całe ciało, drugi raz V = widok z oczu. Myszka obraca kamerę dookoła, a przy ścianie kamera się przybliża (liczby: `CHASE` w `chaseCamera.js`). Pozy kierowcy przy jeździe i trickach: `riderPose.js`, rysowanie: `riderModel.js`. Postać to własny rider, bez plików z internetu. Ubiera się go w studiu (opis niżej). W tym widoku nie widać licznika.
+- **Widok z trzeciej osoby (V):** pieszo, na hulajnodze i e-crossie widać całe ciało, drugi raz V = widok z oczu. Myszka obraca kamerę dookoła, a przy ścianie kamera się przybliża (liczby: `CHASE` w `chaseCamera.js`). Pozy kierowcy przy jeździe i trickach: `riderPose.js`, rysowanie: `riderModel.js`. Na Niskiej i w Oryginalnej grafice postać jest z prostych brył, wyżej jest nowa z Blendera. Ubiera się go w studiu (opis niżej). W tym widoku nie widać licznika.
 - **Moja postać (w STUDIU, pierwsza na liście po lewej):** zakładki Kask, Twarz, Góra, Napis, Dół, Buty i Dodatki, przycisk „Losuj strój” i powrót do stroju na start. Kolory z gotowych albo dowolne, 14 wzorów, własny napis na plecach. Strój **zapamiętuje się w przeglądarce** (localStorage), więc nie znika po F5. Rękawy, rękawiczki i spodnie w widoku z oczu zmieniają się razem z nim. Lista rzeczy, strój na start i zapis: `outfit.js`, wzory: `patterns.js`, materiały: `riderCloth.js`, ciało i ubrania: `riderBody.js`, głowa i włosy: `riderHead.js`, czapki: `riderHats.js`, kaski: `riderHelmet.js`, plecak, łańcuch, peleryna i skrzydła: `riderExtras.js`, widok z oczu: `riderHands.js`, szafa w studiu: `dressingRoom.js` i `wardrobePanel.js` (wspólne klocki paneli: `studioPages.js`).
 - **Tricki na hulajnodze** (liczby w `scooterTricks.js`, napis i pasek w `trickHud.js`):
   - **Wheelie:** jedź i stuknij **Ctrl**. Za wysoko = **lewy klik**, za nisko = **prawy klik**. Biała kreska ma być na zielonym. Przechylisz za mocno: upadek, po 2 s sam wstajesz.

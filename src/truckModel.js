@@ -1,4 +1,5 @@
 // Wygląd tajnej ciężarówki z zewnątrz: czarna, opancerzona, z niebieskimi światłami, anteną i klawiaturą na kod przy drzwiach.
+import { terrainAt } from './terrain.js';
 import * as THREE from 'three';
 import { makeCanvas, plainMaterial } from './builders.js';
 import { addPart, mergeParts } from './scooterParts.js';
@@ -44,7 +45,7 @@ export function buildTruck(scene) {
   const truck = new THREE.Group();
   truck.userData.strong = true; // pancerna: wytrzymuje każdą bombę (cityShader.js)
   // x = w stronę kabiny, z = w stronę drzwi
-  truck.position.set(TRUCK.x, 0, TRUCK.z);
+  truck.position.set(TRUCK.x, terrainAt(TRUCK.x, TRUCK.z), TRUCK.z);
   truck.rotation.y = Math.atan2(-TRUCK.along[1], TRUCK.along[0]);
   const looks = {
     body: plainMaterial(0x272d37, { roughness: 0.45, metalness: 0.25 }), plate: plainMaterial(0x47505f, { roughness: 0.5, metalness: 0.25 }),

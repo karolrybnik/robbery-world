@@ -10,6 +10,7 @@ export function createLoadingScreen(total) {
   const status = screen.querySelector('.loading-status');
   let done = 0;
   let finished = false;
+  let districtReady = true;
   let shownAt = 0;
   let slide = -1;
   let onStart = null;
@@ -30,16 +31,16 @@ export function createLoadingScreen(total) {
       void image.offsetWidth;
       image.style.animation = '';
     }
-    const percent = loadingPercent(done, total, finished);
+    const percent = loadingPercent(done, total, finished && districtReady);
     bar.style.width = `${percent}%`;
-    const ready = canStart(finished, seconds);
+    const ready = canStart(finished && districtReady, seconds);
     screen.classList.toggle('ready', ready);
     status.textContent = ready ? 'Kliknij, żeby zacząć' : `Wczytywanie... ${percent}%`;
     requestAnimationFrame(draw);
   }
 
   screen.addEventListener('click', () => {
-    if (!onStart || !canStart(finished, (performance.now() - shownAt) / 1000)) return;
+    if (!onStart || !districtReady || !canStart(finished, (performance.now() - shownAt) / 1000)) return;
     const start = onStart;
     onStart = null;
     screen.classList.add('hidden');
@@ -51,7 +52,9 @@ export function createLoadingScreen(total) {
     finish() { finished = true; }, // świat zbudowany, można grać
     // Pokazuje ekran; start() zostanie wywołane po kliknięciu, gdy wszystko będzie gotowe.
     // newSlides = co pokazywać w czasie czekania (domyślnie zdjęcia z miasta).
-    show(start, newSlides = LOADING_SLIDES) {
+    show(start, newSlides = LOADING_SLIDES, district) {
+      districtReady = !district;
+      district?.then(() => { districtReady = true; });
       onStart = start;
       slides = newSlides;
       shownAt = performance.now();

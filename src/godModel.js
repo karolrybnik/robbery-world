@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { makeCanvas } from './builders.js';
 import { toss } from './knock.js';
+import { groundAt } from './pumptrack.js';
 
 const DROPS = 420;
 const RAIN = { side: 130, top: 80, speed: 14 }; // rzeczy spadają w takim pudełku dookoła kamery
@@ -86,7 +87,7 @@ export function createGodModel(scene) {
         sprite.material.needsUpdate = true;
       }
       const { y, roll } = toss(one);
-      sprite.position.set(one.x, y + size * (one.down ? 0.3 : 0.5), one.z);
+      sprite.position.set(one.x, groundAt(one.x, one.z) + y + size * (one.down ? 0.3 : 0.5), one.z);
       sprite.material.rotation = one.down ? roll || Math.PI / 2 : 0;
       sprite.scale.setScalar(size);
     });
@@ -100,7 +101,7 @@ export function createGodModel(scene) {
       rain.material.needsUpdate = true;
     }
     const wrap = (v, size) => ((v % size) + size) % size;
-    const floor = Math.max(0, camera.y - RAIN.top / 2);
+    const floor = Math.max(groundAt(camera.x, camera.z), camera.y - RAIN.top / 2);
     spots.forEach(([a, b, c], i) => places.setXYZ(
       i,
       camera.x - RAIN.side / 2 + wrap(a * RAIN.side - camera.x, RAIN.side),
@@ -114,7 +115,7 @@ export function createGodModel(scene) {
     statue(icon, { x, z }) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: picture(icon), alphaTest: 0.3, fog: false }));
       sprite.scale.setScalar(STATUE);
-      sprite.position.set(x, STATUE * 0.46, z);
+      sprite.position.set(x, groundAt(x, z) + STATUE * 0.46, z);
       scene.add(sprite);
       statues.push(sprite);
       if (statues.length > STATUES) scene.remove(statues.shift());
@@ -125,9 +126,10 @@ export function createGodModel(scene) {
     bolt({ x, z }) {
       const bolt = bolts[nextBolt];
       nextBolt = (nextBolt + 1) % BOLTS;
+      const ground = groundAt(x, z);
       const points = Array.from({ length: 14 }, (_, i) => {
         const wild = Math.min(i, 5) * 3;
-        return [x + (Math.random() - 0.5) * wild, i * 25, z + (Math.random() - 0.5) * wild];
+        return [x + (Math.random() - 0.5) * wild, ground + i * 25, z + (Math.random() - 0.5) * wild];
       });
       const flat = [];
       for (let i = 1; i < points.length; i++) {
@@ -145,7 +147,7 @@ export function createGodModel(scene) {
       time += dt;
       cloud.visible = up;
       fluff.color.set(state.cloud);
-      cloud.position.set(player.x, player.y, player.z);
+      cloud.position.set(player.x, groundAt(player.x, player.z) + player.y, player.z);
       drawRain(state.rain, camera);
       for (const bolt of bolts) {
         bolt.left -= dt;

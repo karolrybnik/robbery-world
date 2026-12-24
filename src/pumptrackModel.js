@@ -1,7 +1,8 @@
-// Wygląd dużego pumptracku: asfalt z górkami, żółte brzegi, trawiaste zbocza i tablica.
+// Asfalt z górkami, malowane brzegi, trawiaste zbocza i tablica.
 import * as THREE from 'three';
 import { makeSignTexture, plainMaterial } from './builders.js';
 import { texturedMaterial } from './textures.js';
+import { surface } from './districtGraphics.js';
 import { TILE } from './surfaces.js';
 import { addPart } from './scooterParts.js';
 import { PATH, PUMP, REACH, groundAt } from './pumptrack.js';
@@ -41,7 +42,7 @@ function addLayer(scene, from, to, parts, material, tile) {
 
 function addSign(scene) {
   const group = new THREE.Group();
-  group.position.set(SIGN.x, 0, SIGN.z);
+  group.position.set(SIGN.x, groundAt(SIGN.x, SIGN.z), SIGN.z);
   group.rotation.y = SIGN.yaw;
   const post = plainMaterial(0x1f2937);
   for (const side of [-1, 1]) addPart(group, new THREE.BoxGeometry(0.12, 3.2, 0.12), post, side * 1.8, 1.6, -0.08);
@@ -56,14 +57,14 @@ function addSign(scene) {
 
 export function buildPumptrack(scene) {
   const { half } = PUMP;
-  const line = 0.2;
-  const grass = texturedMaterial('trawnik', 1, 1, 0xd3dcb4);
-  const paint = plainMaterial(0xfacc15);
-  addLayer(scene, -half + line, half - line, 8, texturedMaterial('asfalt', 1, 1), TILE.asfalt);
+  const line = 0.095;
+  const grass = texturedMaterial('grass', 1, 1, 0xd5d8b8);
+  const paint = plainMaterial(0xe4ddc4);
+  addLayer(scene, -half + line, half - line, 8, surface('asphalt', 0xbbbdbf, .4), TILE.asphalt);
   for (const side of [-1, 1]) {
     const strip = (a, b, parts, material, tile) => addLayer(scene, Math.min(a * side, b * side), Math.max(a * side, b * side), parts, material, tile);
     strip(half - line, half, 1, paint, 1);
-    strip(half, REACH, 5, grass, TILE.trawnik);
+    strip(half, REACH, 5, grass, TILE.grass);
   }
   addSign(scene);
 }

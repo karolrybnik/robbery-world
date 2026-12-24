@@ -34,7 +34,7 @@ export const WOBBLE = {
 export const FALL_TIME = 2.2; // tyle sekund leżymy, potem sami wstajemy
 
 export function noTrick() {
-  return { trick: 'none', tilt: 0, tiltSpeed: 0, wobble: 0, fall: 0, time: 0, best: 0, hand: 0, leg: 0, stoppieReady: true, ...noEcrossTrick(), ...noAir() };
+  return { trick: 'none', rolls: false, tilt: 0, tiltSpeed: 0, wobble: 0, fall: 0, time: 0, best: 0, hand: 0, leg: 0, stoppieReady: true, ...noEcrossTrick(), ...noAir() };
 }
 
 const toward = (from, to, step) => from + Math.max(-step, Math.min(step, to - from));

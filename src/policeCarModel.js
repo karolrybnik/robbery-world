@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { plainMaterial, makeSignTexture } from './builders.js';
 import { createCarGroup } from './carModel.js';
 import { kenneyCar } from './vehicleModel.js';
+import { streetCar } from './streetCars.js';
+import { headlightsOn } from './nightLights.js';
 import { CAR_SIZE } from './layout.js';
 
 const SWAT_VAN_LENGTH = 4.6;
@@ -38,7 +40,10 @@ function blockyCar(swat) {
 }
 
 // Auto 3D: radiowóz albo przyciemniona furgonetka. Zwraca { group, roof } albo null.
+// W Rybniku jest srebrny radiowóz z niebieskim pasem (streetCars.js), bar = o ile kogut jest cofnięty.
 function modelCar(swat) {
+  const polish = swat ? null : streetCar('police');
+  if (polish) return { group: polish, roof: polish.userData.height, bar: 0.35 };
   const group = swat ? kenneyCar('van', { length: SWAT_VAN_LENGTH, tint: 0x2a2a2a }) : kenneyCar('police', { length: CAR_SIZE.length });
   if (!group) return null;
   const { width, height } = group.userData;
@@ -48,16 +53,20 @@ function modelCar(swat) {
 
 // swat = czarna furgonetka antyterrorystów zamiast radiowozu.
 export function createPoliceCarModel(scene, swat = false) {
-  const { group, roof } = modelCar(swat) ?? blockyCar(swat);
-  addTo(group, new THREE.BoxGeometry(1.2, 0.08, 0.35), plainMaterial(0x222222), 0, roof + 0.04, 0);
-  const red = addTo(group, new THREE.BoxGeometry(0.5, 0.15, 0.3), plainMaterial(0xff2222), -0.3, roof + 0.15, 0);
-  const blue = addTo(group, new THREE.BoxGeometry(0.5, 0.15, 0.3), plainMaterial(0x2255ff), 0.3, roof + 0.15, 0);
+  const { group, roof, bar = 0 } = modelCar(swat) ?? blockyCar(swat);
+  addTo(group, new THREE.BoxGeometry(1.2, 0.08, 0.35), plainMaterial(0x222222), 0, roof + 0.04, bar);
+  const red = addTo(group, new THREE.BoxGeometry(0.5, 0.15, 0.3), plainMaterial(0xff2222), -0.3, roof + 0.15, bar);
+  const blue = addTo(group, new THREE.BoxGeometry(0.5, 0.15, 0.3), plainMaterial(0x2255ff), 0.3, roof + 0.15, bar);
+  const wheels = bar ? group.getObjectsByProperty('name', 'wheel') : [];
   scene.add(group);
-  return { group, red, blue };
+  return { group, red, blue, wheels, beam: group.getObjectByName('reflektor') };
 }
 
 // time = czas gry w sekundach (do migania kogutów). lights = czy koguty są włączone.
 export function updatePoliceCarModel(model, car, time, lights = true) {
+  const moved = Math.hypot(car.x - model.group.position.x, car.z - model.group.position.z);
+  for (const wheel of model.wheels) wheel.rotation.x -= moved / model.group.userData.radius;
+  if (model.beam) model.beam.visible = headlightsOn() && !car.down;
   model.group.position.set(car.x, 0, car.z);
   model.group.rotation.y = car.heading;
   const redOn = Math.floor(time * 6) % 2 === 0;

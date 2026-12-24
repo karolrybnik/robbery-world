@@ -15,7 +15,8 @@ export function chunksOf(positions) {
   return [...chunks.values()];
 }
 
-export function createBatch() {
+export function createBatch({localHeight=false}={}) {
+  const heights=localHeight?[]:null;
   const positions = [];
   const normals = [];
   const uvs = [];
@@ -23,7 +24,8 @@ export function createBatch() {
   const color = new THREE.Color();
   return {
     point(x, y, z, normal, u, v, hex = 0xffffff) {
-      positions.push(x, y, z);
+      positions.push(x, y + (this.base ?? 0), z);
+      heights?.push(y);
       normals.push(...normal);
       uvs.push(u, v);
       color.set(hex);
@@ -32,13 +34,23 @@ export function createBatch() {
     addTo(scene, material, { shadow = false, order = 0 } = {}) {
       material.vertexColors = true;
       for (const triangles of chunksOf(positions)) {
-        const pick = (values, size) => new THREE.Float32BufferAttribute(
-          triangles.flatMap((i) => values.slice(i * size, (i + 3) * size)), size,
-        );
+        // Zapis prosto do bufora GPU, bez tymczasowych tablic dla każdego
+        // trójkąta każdej ściany, szyby i połaci w doładowywanym kwartale.
+        const pick = (values, size) => {
+          const stride = 3 * size;
+          const data = new Float32Array(triangles.length * stride);
+          let cursor = 0;
+          for (const i of triangles) {
+            const start = i * size;
+            for (let n = 0; n < stride; n++) data[cursor++] = values[start + n];
+          }
+          return new THREE.BufferAttribute(data, size);
+        };
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', pick(positions, 3));
         geometry.setAttribute('normal', pick(normals, 3));
         geometry.setAttribute('uv', pick(uvs, 2));
+        if(heights)geometry.setAttribute('localHeight', pick(heights, 1));
         geometry.setAttribute('color', pick(colors, 3));
         const mesh = new THREE.Mesh(geometry, material);
         mesh.castShadow = shadow;

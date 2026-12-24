@@ -21,7 +21,7 @@ export function createRideCamera(camera) {
     const nod = scooter.tilt * (scooter.tilt > 0 ? 0.35 : 0.95) - scooter.stand * 0.42; // w stoppie i stojąc na siedzeniu patrzymy w dół, na kierownicę
     camera.rotation.set(input.pitch + (riding ? nod + eye.pitch * 0.85 + scooter.flip : 0), input.yaw + (riding ? scooter.spin : 0), riding ? roll + eye.roll * 0.85 : 0);
     if (!third) return;
-    chase = chaseCamera({ x: player.x, y: ground + (riding ? scooter.hop : player.y), z: player.z }, input, riding, walls, chase?.distance, dt);
+    chase = chaseCamera({ x: player.x, y: ground + (riding ? scooter.hop : player.y), z: player.z, ground }, input, riding, walls, chase?.distance, dt);
     camera.position.set(chase.x, Math.max(chase.y, groundAt(chase.x, chase.z) + CHASE.floor), chase.z);
     camera.rotation.set(chase.pitch, chase.yaw, 0);
   };

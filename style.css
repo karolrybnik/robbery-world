@@ -1292,6 +1292,18 @@ body.big-panel :is(#switches, #online, #hint, #gun),
   color: #1a1a1a;
 }
 
+#menu .graphics:not(.hidden) {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+#menu .graphics h2 { margin: 0; font-size: 21px; }
+#menu .quality-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+#menu .quality-options button { width: 146px; font-size: 18px; border-width: 1px; }
+#menu .quality-options button[aria-pressed="true"] { background: #ffd166; color: #201921; }
+#menu .quality-options button:disabled { opacity: .42; cursor: default; }
+#menu .graphics output { color: #e2dce4; font-size: 15px; }
+#menu .graphics input { accent-color: #ffd166; }
 #menu .menu-main,
 #menu .menu-nick,
 #menu .menu-modes {
@@ -1305,6 +1317,7 @@ body.big-panel :is(#switches, #online, #hint, #gun),
 #menu .menu-modes.hidden,
 #menu .menu-play.hidden,
 #menu .menu-nick.hidden,
+#menu .graphics.hidden,
 #menu .nick-alone.hidden {
   display: none;
 }

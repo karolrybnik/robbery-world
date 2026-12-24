@@ -2,6 +2,8 @@
 import { wakeUpPose } from './wakeUp.js';
 import { ESCOOTER_SLIDES } from './loading.js';
 import { createNickMenu } from './nickMenu.js';
+import { graphicsMenu } from './graphics.js';
+import { loadDistrictGraphics } from './districtGraphics.js';
 
 // loading = ekran wczytywania (po wyborze trybu; gra startuje, gdy wszystko gotowe). onPlay(mode, online) = start gry (online = połączenie z innymi graczami albo null).
 export function createStartFlow({ input, onPlay, loading }) {
@@ -23,6 +25,7 @@ export function createStartFlow({ input, onPlay, loading }) {
 
   // Graj: wybór trybu. Fabuła = intro i historia, sandbox = swobodna gra z komendami (~).
   const main = menu.querySelector('.menu-main');
+  const graphics = graphicsMenu(menu, main);
   const modes = menu.querySelector('.menu-modes');
   const showModes = (on) => {
     main.classList.toggle('hidden', on);
@@ -35,7 +38,8 @@ export function createStartFlow({ input, onPlay, loading }) {
     loading.show(() => {
       onPlay(mode, online);
       input.lock();
-    }, mode === 'escooter' ? ESCOOTER_SLIDES : undefined);
+    }, mode === 'escooter' ? ESCOOTER_SLIDES : undefined,
+    mode === 'escooter' ? loadDistrictGraphics(graphics()) : undefined);
   }
   const nickMenu = createNickMenu(menu, { onReady: (online) => play('escooter', online), onBack: () => showModes(false) });
   for (const button of menu.querySelectorAll('.menu-mode')) {
@@ -47,11 +51,6 @@ export function createStartFlow({ input, onPlay, loading }) {
       nickMenu.open(); // najpierw nick, potem gra
     });
   }
-
-  // Ustawienia zrobimy później.
-  menu.querySelector('.menu-settings').addEventListener('click', () => {
-    note.textContent = 'Ustawienia będą wkrótce!';
-  });
 
   return {
     wakeUp,

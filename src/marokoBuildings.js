@@ -1,4 +1,5 @@
 // Wygląd budynków na mapie Maroko-Nowiny: ściany w kolorze prawdziwego bloku, dachy i szyldy.
+import { terrainAt } from './terrain.js';
 import * as THREE from 'three';
 import { makeSignTexture } from './builders.js';
 import { texturedMaterial } from './textures.js';
@@ -6,9 +7,17 @@ import { TILE } from './surfaces.js';
 import { signedArea, toPoints } from './marokoMap.js';
 import { bothSidesLit, createBatch, flatShape, trianglesOf, wallPiece } from './batch.js';
 import { PHOTOS, edgesOf, facadePieces, frontEdge, lengthOf } from './marokoFacades.js';
-import { dressOrzepowicka18 } from './orzepowicka18Model.js';
+import { addBlockAddress, dressOrzepowicka18 } from './orzepowicka18Model.js';
+import { addBlock, districtProfile, shopWalls } from './districtGraphics.js';
+import { groundLevel } from './shopPlan.js';
+import { addGarden } from './orzepowickaGarden.js';
+import { estateWalls } from './estateFacades.js';
+import { pilotTile } from './districtModel.js';
 import { buildPraktiker } from './praktikerModel.js';
+import { university } from './university.js';
 import { buildTruck } from './truckModel.js';
+import { photoWall } from './facadeShader.js';
+import { cityPlace } from './cityPlaces.js';
 import { gableRoof, splitAtRidge, wallsUnderRoof, widen } from './marokoRoofs.js';
 
 // Gdy nie wiemy, jaki kolor ma budynek naprawdę, dostaje jeden z tych.
@@ -27,6 +36,7 @@ const once = (name, make) => (looks[name] ??= make());
 function paintedMaterial(name) {
   const material = texturedMaterial(name, 1, 1);
   if (!material.map) return material;
+  if (districtProfile()?.detail) return photoWall(material);
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
       float paint = max(0.0, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
@@ -37,7 +47,7 @@ function paintedMaterial(name) {
 }
 
 // Szyld na ścianie od strony wejścia.
-function addSign(scene, building, ring) {
+function addSign(scene, building, ring, base) {
   const { h, sign: text } = building;
   const edge = frontEdge(building, ring);
   const [a, b] = edge;
@@ -48,7 +58,7 @@ function addSign(scene, building, ring) {
     new THREE.MeshBasicMaterial({ map: makeSignTexture(text, ...SIGN_COLORS) }),
   );
   const normal = { x: (b[1] - a[1]) / length, z: -(b[0] - a[0]) / length };
-  sign.position.set((a[0] + b[0]) / 2 + normal.x * 0.1, Math.min(h - 1.1, 4.9), (a[1] + b[1]) / 2 + normal.z * 0.1);
+  sign.position.set((a[0] + b[0]) / 2 + normal.x * 0.1, base+Math.min(h - 1.1, 4.9), (a[1] + b[1]) / 2 + normal.z * 0.1);
   sign.rotation.y = Math.atan2(normal.x, normal.z);
   sign.userData.own = true; // ma własny obrazek, który znika razem z nim
   scene.add(sign);
@@ -88,14 +98,37 @@ function addTower(batch, { at: [x, z], size, h, spire, roof }, wallColor) {
   }
 }
 
-export function buildBuildings(scene, map) {
+export function buildBuildings(scene, map, allowDetail = true, extra = null) {
   const facades = {}; // osobny model na każdy obrazek ściany
-  const batchFor = (name) => (facades[name] ??= createBatch());
+  let base=0;
+  const foundations=createBatch();
+  const batchFor=name=>{
+    const batch=facades[name]??=createBatch();
+    batch.base=base;
+    return batch;
+  };
   const gables = createBatch();
   const tiles = createBatch();
   const flatRoofs = createBatch(); // czarna papa
   const greenRoofs = createBatch(); // dach z roślinami (żłobek)
+  const pilot = allowDetail && pilotTile(scene,flatRoofs,tiles,gables,addGable,extra);
   map.buildings.forEach((b, k) => {
+    const ring=toPoints(b.p);
+    const levels=ring.map(([x,z])=>terrainAt(x,z));
+    base=groundLevel(ring,allowDetail?shopWalls(b):undefined,terrainAt);
+    const floor=Math.min(...levels);
+    if(!b.closed&&!b.truck && (floor<base || base!==0)){
+      for(const [a,c] of edgesOf(ring)){
+        const len=lengthOf([a,c]);
+        if(len<.01)continue;
+        let low=floor;
+        for(let i=2;i<len;i+=2)low=Math.min(low,terrainAt(a[0]+(c[0]-a[0])*i/len,a[1]+(c[1]-a[1])*i/len));
+        wallPiece(foundations,{a,b:c,y:[low-.65,base],u:[0,len/3],v:[0,1]},0x887f73);
+      }
+    }
+    for(const batch of [gables,tiles,flatRoofs,greenRoofs])batch.base=base;
+    if (allowDetail && university(scene,b,base)) return;
+    if (allowDetail && districtProfile()?.detail && cityPlace(scene,b,ring,base,pilot)) return;
     if (b.closed) { // Praktiker ma własne ściany, bo da się do niego wejść
       buildPraktiker(scene, b);
       return;
@@ -105,19 +138,27 @@ export function buildBuildings(scene, map) {
       return;
     }
     const i = b.i ?? k;
-    const ring = toPoints(b.p);
+    if (pilot && pilot.add(b,ring,base)) {
+      if (b.sign) addSign(scene, b, ring, base);
+      return;
+    }
+    if (allowDetail && b.design === 'orzepowicka18' && addBlock(scene, frontEdge(b, ring),
+      (near, detail) => { addBlockAddress(near, b, ring); addGarden(detail); },
+      far => buildBuildings(far, { buildings: [b] }, false))) return;
     const palette = b.k === 'house' ? HOUSE_COLORS : BLOCK_COLORS;
     const color = b.c ?? palette[(i * 7) % palette.length];
-    for (const part of facadePieces(b, ring)) wallPiece(batchFor(part.name), part, part.color ?? (part.accent ? b.a : color));
+    for (const part of estateWalls(scene, b, ring, facadePieces(b,ring),base)) wallPiece(batchFor(part.name), part, part.color ?? (part.accent ? b.a : color));
     const shape = PHOTOS[b.photo]?.roof;
     const roof = b.k === 'house' && shape !== 'flat' && gableRoof(ring, signedArea(ring), shape === 'front' ? b.f : null);
     if (roof) addGable(tiles, gables, roof, ring, b.h, color, ROOF_TINTS[(i * 3) % ROOF_TINTS.length]);
     else if (b.k === 'stripes') flatShape(greenRoofs, ring, b.h, TILE.trawnik);
     else flatShape(flatRoofs, ring, b.h, TILE.asfalt);
     for (const tower of b.t ?? []) addTower(gables, tower, color);
-    if (b.sign) addSign(scene, b, ring);
+    if (b.sign) addSign(scene, b, ring,base);
     if (b.design) dressOrzepowicka18(scene, b, ring);
   });
+  if(pilot) pilot.finish();
+  foundations.addTo(scene,once('foundation',()=>texturedMaterial('concrete',1,1)),{shadow:true});
   for (const [name, batch] of Object.entries(facades)) batch.addTo(scene, once(name, () => (name === 'rynek' ? texturedMaterial(name, 1, 1) : paintedMaterial(name))), { shadow: true });
   gables.addTo(scene, once('gables', () => bothSidesLit(paintedMaterial('blok_okna'))), { shadow: true });
   tiles.addTo(scene, once('tiles', () => bothSidesLit(texturedMaterial('dachowka', 1, 1))), { shadow: true });

@@ -1,7 +1,9 @@
 // Policja w Escooter Life na ekranie: radiowozy z kogutami, syrena i napisy. Liczby są w marokoPolice.js.
+import { roadSlope } from './terrain.js';
 import { createPoliceCarModel, updatePoliceCarModel } from './policeCarModel.js';
 import { groundAt } from './pumptrack.js';
 import { toss } from './knock.js';
+import { setBurnt } from './burnt.js';
 import { distanceVolume } from './sounds.js';
 import { POLICE, createPolice, isChasing, offenceOf, policeText, stepPolice } from './marokoPolice.js';
 
@@ -45,7 +47,8 @@ export function createPoliceFlow(scene, { walls, audio }) {
 
     // Jedna klatka. Zwraca { life, caught }: ruch uliczny po zmianach i czy właśnie nas złapali.
     // crime = za co jeszcze mogą nas gonić (strzelanie).
-    update(life, player, scooter, riding, dt, crime = '') {
+    // wrecks = wreckFlow.js: jak leżą spalone radiowozy.
+    update(life, player, scooter, riding, dt, crime = '', wrecks = null) {
       time += dt;
       const speed = riding ? Math.abs(scooter.speed) * scooter.boost : 0;
       const step = stepPolice(police, life, { player, speed, offence: crime || (riding ? offenceOf(scooter) : '') }, dt, walls);
@@ -54,13 +57,17 @@ export function createPoliceFlow(scene, { walls, audio }) {
       newsLeft = Math.max(0, newsLeft - dt);
 
       const chasing = isChasing(police);
+      for (const { group } of models.values()) group.visible = false;
       for (const car of [...step.life.cars.filter((c) => c.police), ...police.units]) {
         if (!models.has(car.id)) models.set(car.id, createPoliceCarModel(scene));
         models.get(car.id).group.visible = true;
         updatePoliceCarModel(models.get(car.id), car, time, chasing && police.units.includes(car));
-        const { y, roll } = toss(car); // wyrzucony wybuchem
+        const { y, roll, pitch = 0 } = wrecks?.poseOf(car) ?? toss(car); // wrak albo wyrzucony w górę
+        setBurnt(models.get(car.id).group, Boolean(car.wreck));
         models.get(car.id).group.position.y = groundAt(car.x, car.z) + y;
-        models.get(car.id).group.rotation.z = roll;
+        const slope=roadSlope(car);
+        const rotation=models.get(car.id).group.rotation;
+        rotation.set(slope.pitch+pitch,rotation.y,roll+slope.roll,'YXZ');
       }
       return { life: step.life, caught: step.event === 'caught' };
     },

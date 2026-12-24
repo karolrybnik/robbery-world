@@ -4,6 +4,7 @@ import { closestOnSegment, slide } from './marokoMap.js';
 import { newCar, pushAway, CARS } from './marokoLife.js';
 import { poseAt, startRoute } from './marokoRoutes.js';
 import { readout } from './scooter.js';
+import { PACE, hillPace } from './slopes.js';
 
 export const POLICE = {
   count: 4, // ile radiowozów jeździ po okolicy
@@ -77,7 +78,7 @@ function drive(unit, target, speedLimit, dt, walls, life) {
   const p = POLICE;
   const reversing = unit.reverse > 0;
   const off = between(unit.heading, bearing(unit, target));
-  const wanted = reversing ? -5 : Math.min(speedLimit, Math.max(5, p.maxSpeed * Math.cos(Math.min(Math.abs(off), 1.4))));
+  const wanted = reversing ? -5 : Math.min(speedLimit, Math.max(5, p.maxSpeed * hillPace(unit, PACE.car) * Math.cos(Math.min(Math.abs(off), 1.4))));
   const speed = toward(unit.speed, wanted, (wanted > unit.speed ? p.accel : p.brake) * dt);
   const turn = p.turnRate * Math.min(1, Math.abs(speed) / 4) * dt;
   const heading = unit.heading + Math.max(-turn, Math.min(turn, reversing ? -off : off));
@@ -151,10 +152,10 @@ export function stepPolice(police, life, { player, speed, offence }, dt, walls) 
   }
   if (!isChasing(police)) {
     const home = returnUnits({ ...police, rest: Math.max(0, police.rest - dt) }, life, player, dt, walls);
-    const spotted = offence && home.police.rest === 0 && home.life.cars.some((c) => c.police && notices(c, player, walls));
+    const spotted = offence && home.police.rest === 0 && home.life.cars.some((c) => c.police && !c.down && notices(c, player, walls));
     const notice = spotted ? police.notice + dt : 0;
     if (notice < POLICE.noticeTime) return { ...home, police: { ...home.police, notice }, event: '' };
-    const joins = (c) => c.police && distance(c, player) < POLICE.callDistance;
+    const joins = (c) => c.police && !c.down && distance(c, player) < POLICE.callDistance;
     const units = home.life.cars.filter(joins).map(({ id, x, z, heading, speed: v }) => ({ id, x, z, heading, speed: v, stuck: 0, reverse: 0, next: 0, sees: true }));
     return {
       police: { ...home.police, units, notice: 0, unseen: 0, catching: 0, reason: offence, trail: [{ x: player.x, z: player.z }] },

@@ -32,6 +32,20 @@ test('kamera nie schodzi pod ziemię ani nie wchodzi w budynki', () => {
   }
 });
 
+test('w dolinie i na wzgórzu kamera stoi tak samo jak na płaskim, też gdy patrzymy w górę', () => {
+  for (const ground of [-14, 0, 30]) {
+    let before = CHASE.ride;
+    for (let pitch = -1.5; pitch <= 1.5; pitch += 0.01) {
+      const flat = chaseCamera({ x: 0, y: 0, z: 0, ground: 0 }, { yaw: 1, pitch }, true, EMPTY);
+      const c = chaseCamera({ x: 0, y: ground, z: 0, ground }, { yaw: 1, pitch }, true, EMPTY, before, 1);
+      close(c.distance, flat.distance);
+      close(c.y - ground, flat.y);
+      assert.ok(c.distance > 0.5 && c.distance <= CHASE.ride, `ziemia ${ground}, patrzy ${pitch}: kamera ${c.distance} m za graczem`);
+      before = c.distance;
+    }
+  }
+});
+
 test('przy ścianie kamera zbliża się od razu, a oddala płynnie', () => {
   const walls = createWalls({ wall: [-50, -50, 50, -50, 50, 1.5, -50, 1.5], trees: [], buildings: [] });
   const near = chaseCamera({ x: 0, y: 0, z: 0 }, { yaw: 0, pitch: 0 }, true, walls, CHASE.ride, 0.016);

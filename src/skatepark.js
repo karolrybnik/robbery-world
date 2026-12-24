@@ -1,10 +1,10 @@
-// Skatepark na kampusie, obok pumptracka: małe, średnie i duże rampy. Same liczby, bez grafiki.
+// Skatepark na wschód od kampusu: małe, średnie i duże rampy. Same liczby, bez grafiki.
 // Wysokość zależy tylko od miejsca (jak na pumptracku), więc u innych graczy działa bez serwera.
 // Miejsce w parku: u = wzdłuż (od -50 do 50), v = w poprzek (od -20 do 20), w metrach od środka.
 import { toPoints } from './marokoMap.js';
 
 export const PARK = {
-  x: 1111, z: -71, turn: Math.PI / 3, // środek parku i o ile jest obrócony
+  x: 1575, z: 15, turn: 120*Math.PI/180, // pełny rozmiar ramp poza parkiem nad Nacyną
   halfU: 50, halfV: 20,
   side: 1.2, // jak strome są boki ramp (metry w górę na metr w bok)
   launch: 7.5, // m/s: najmocniejsze wybicie (na pumptracku 5.5)

@@ -31,10 +31,10 @@ export function addLights(scene) {
 }
 
 // Słońce "idzie" za graczem, żeby cienie były też daleko od środka miasta (np. w Fortunie).
-export function sunFollower(sun) {
+export function sunFollower(sun, offset = SUN_OFFSET) {
   return (p) => {
-    sun.position.set(p.x + SUN_OFFSET.x, SUN_OFFSET.y, p.z + SUN_OFFSET.z);
-    sun.target.position.set(p.x, 0, p.z);
+    sun.position.set(p.x + offset.x, offset.y+(p.ground??0), p.z + offset.z);
+    sun.target.position.set(p.x,p.ground??0,p.z);
   };
 }
 

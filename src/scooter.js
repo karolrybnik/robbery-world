@@ -1,5 +1,6 @@
 // Hulajnogi w Escooter Life: jazda, hamowanie, skręcanie, wsiadanie. Bez grafiki, łatwo to testować.
 // Jedzie tak jak motor (stepBike), tylko ma swoje liczby i prawdziwe ściany dzielnicy.
+import { pullOf } from './slopes.js';
 import { stepBike } from './bike.js';
 import { slide } from './marokoMap.js';
 import { SCOOTERS } from './scooterTypes.js';
@@ -13,6 +14,9 @@ export const SCOOTER = {
   slowDown: 6, // po zmianie Dual na Single zwalnia płynnie do 50 km/h
   maxReverse: 1, // do tyłu tylko powoli odpychamy się nogą
   friction: 1.2, // zwalnianie bez gazu
+  freeRoll: 0.3, // ...a tyle zostaje na stromym zjeździe, gdzie silnik już nie hamuje
+  rollFrom: 0.3, // od takiego nachylenia (m/s², ok. 3%) hulajnoga puszczona bez hamulca sama się stacza
+  rollBack: 2, // tyłem najwyżej tyle m/s
   turnRate: 1.8, // najszybszy skręt
   radius: 0.4, // "grubość" przy zderzeniach
   mountDistance: 2.5,
@@ -84,17 +88,31 @@ const smooth = (from, to, dt) => from + (to - from) * Math.min(1, dt * 8);
 // Jeden krok jazdy. keys: forward = gaz, back = hamulec, left/right = skręt. grip = przyczepność (na bandzie pumptracku większa niż 1).
 export function stepScooter(scooter, keys, dt, walls, grip = 1) {
   const speed = Math.abs(scooter.speed);
+  const pull = scooter.hop ? 0 : pullOf(scooter); // + = pod górę
+  const coasting = !keys.forward && !keys.back;
+  // Zatrzymana hamulcem stoi. Puszczona bez hamulca rusza z góry sama, przodem albo tyłem.
+  const rolls = !keys.back && (scooter.rolls || speed > 0.5);
+  const sliding = rolls && coasting && Math.abs(pull) > SCOOTER.rollFrom;
+  const helped = scooter.speed < 0 ? pull : -pull; // ile ciężar pomaga jechać w tę samą stronę
   const mode = modeOf(scooter);
   const boost = smooth(scooter.boost, mode.boost, dt / 4); // po zmianie trybu w czasie jazdy nie szarpie
   const spec = {
     ...SCOOTER,
     maxSpeed: Math.max(mode.maxSpeed, speed - SCOOTER.slowDown * dt),
-    maxReverse: scooter.vesc ? VESC.reverse / KMH : SCOOTER.maxReverse,
+    maxReverse: scooter.vesc ? VESC.reverse / KMH : sliding ? SCOOTER.rollBack : SCOOTER.maxReverse,
+    friction: Math.max(SCOOTER.freeRoll, SCOOTER.friction - 2.5 * Math.max(0, helped)),
     brake: mode.brake,
     accel: mode.endAccel + (mode.startAccel - mode.endAccel) * Math.max(0, 1 - speed / mode.maxSpeed),
     turnRate: Math.min(SCOOTER.turnRate, (mode.sideGrip * grip) / Math.max(speed, 0.1)),
   };
   const next = stepBike(scooter, keys, dt, [], spec);
+  // Ciężar ciągnie w dół ulicy. Hamowanie do zera nie włącza wstecznego.
+  if (pull && (next.speed > 0 || sliding)) {
+    const slowest = sliding && next.speed <= 0 ? -spec.maxReverse : 0;
+    next.speed = Math.max(slowest, Math.min(spec.maxSpeed, next.speed - pull * dt));
+    next.x = scooter.x - Math.sin(next.heading) * next.speed * dt;
+    next.z = scooter.z - Math.cos(next.heading) * next.speed * dt;
+  }
   const spot = slide(scooter, (next.x - scooter.x) * boost, (next.z - scooter.z) * boost, walls, SCOOTER.radius);
 
   // Przy ścianie zostaje tylko tyle prędkości, ile naprawdę przejechaliśmy do przodu.
@@ -106,6 +124,7 @@ export function stepScooter(scooter, keys, dt, walls, grip = 1) {
   return {
     ...next,
     ...spot,
+    rolls,
     steer: smooth(scooter.steer, steer, dt),
     lean: smooth(scooter.lean, lean, dt),
     trip: scooter.trip + Math.hypot(spot.x - scooter.x, spot.z - scooter.z) / boost, // zgodnie z licznikiem
