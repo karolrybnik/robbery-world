@@ -25,7 +25,8 @@ function isHall(b, ring) {
 }
 
 // Kominy i chłodnie elektrowni: na mapie to okrągłe bryły o wysokości 60 m nad Zalewem. Rysuje je powerPlant.js.
-export const isPlant = (b) => b.h === 60 && b.p[1] < -3600 && b.p[1] > -4100;
+// Zburzony ma na mapie wysokość gruzu, a prawdziwą w whole (fellFlow.js).
+export const isPlant = (b) => (b.whole ?? b.h) === 60 && b.p[1] < -3600 && b.p[1] > -4100;
 
 // Przęsła po ok. 6 m: 'shop' = witryna na dole, 'glass' = szkło na całą wysokość, 'accent' = kolorowy pas, 'panel' = sama okładzina.
 // Hala ma inaczej: 'strip' = pas okien pod dachem, 'gate' = brama.

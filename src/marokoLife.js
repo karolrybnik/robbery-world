@@ -136,12 +136,13 @@ function cruise(car) {
 // Na tej samej drodze i przy łączeniu dróg jedziemy "na suwak": kto ma bliżej, jest pierwszy.
 // Na skrzyżowaniu, gdy oba stoją sobie na drodze, pierwsze jedzie to z mniejszym numerem,
 // a po długim czekaniu (pushing) jedziemy mimo wszystko, żeby nie było korka.
+// Radiowóz trafiony w czasie pościgu nie ma trasy: liczy się tylko, gdzie leży jego wrak.
 function roomBehind(car, other) {
-  const lead = leadOf(car.route, other.route);
+  const lead = other.route ? leadOf(car.route, other.route) : null;
   if (lead !== null) return lead > 0 || (lead === 0 && car.id > other.id) ? Math.max(0, lead - 3 - longer(other)) : Infinity;
   if (car.pushing > 0 && turn(car.heading, other.heading) > 0.6) return Infinity;
   const free = freeAhead(car, carEnds(other));
-  return free < Infinity && (car.id > other.id || freeAhead(other, carEnds(car)) === Infinity) ? free : Infinity;
+  return free < Infinity && (!other.route || car.id > other.id || freeAhead(other, carEnds(car)) === Infinity) ? free : Infinity;
 }
 
 // Usłyszał strzał albo wybuch: przez chwilę ucieka, a gdy szedł w tamtą stronę, najpierw zawraca.

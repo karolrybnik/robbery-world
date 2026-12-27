@@ -8,7 +8,9 @@ import { facadePlan, guessModel, pilotModel } from './districtPilot.js';
 import { FALL, copyHouse, eraseHouse, geometryOf, houseBody } from './fellCut.js';
 import { FELL, canFell, fallTime, hitsFor, pileHeight, reachOf, rayHouse, ringMiddle, ringsNear, toRing } from './fellPlan.js';
 import { SCARS, fellMaterial, fellUniforms } from './fellShader.js';
+import { towerBody, towerPlan } from './fellTower.js';
 import { toPoints } from './marokoMap.js';
+import { plantOf } from './powerPlant.js';
 import { groundAt } from './pumptrack.js';
 import { cityTile } from './rybnikModel.js';
 import { groundLevel } from './shopPlan.js';
@@ -16,10 +18,12 @@ import { punch } from './soup.js';
 import { distanceVolume } from './sounds.js';
 import { terrainAt } from './terrain.js';
 import { texturedMaterial } from './textures.js';
+import { TOWER, rayTower } from './towerPlan.js';
 
 const SMOKE = 40; // tyle sekund dymi gruzowisko
 const SEE = 700;
-const cloudOf = (h) => Math.min(7.5, 2.4 + h * 0.15); // jak duże są kłęby kurzu
+const cloudOf = ({ tower, h }) => (tower ? 15 : Math.min(7.5, 2.4 + h * 0.15)); // jak duże są kłęby kurzu
+const loudOf = ({ tower }) => (tower ? 3 : 1); // tyle razy dalej słychać i czuć, jak pada komin albo chłodnia
 const BUDGET = 5; // tyle milisekund na klatkę wolno składać dom
 const DUST = [0xb8ae9e, 0xa79c8b, 0xc4bbab];
 
@@ -74,6 +78,18 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
 
   // Składa dom z kawałków: po trochu co klatkę, kiedy rakieta jeszcze leci. Dom z osobnym modelem nie ma czego oddać.
   function* build(b, point, dir) {
+    const parts = [];
+    const rest = { b, hits: 0, falling: false, landed: false, uniforms: fellUniforms(), group: new THREE.Group(), parts };
+    const tower = plantOf(b);
+    if (tower) { // komin albo chłodnia elektrowni
+      const plan = towerPlan(b, tower, point, dir, game);
+      for (const part of towerBody(plan)) {
+        parts.push(part);
+        yield;
+      }
+      if (plan.way) rest.uniforms.fellTip.value.set(plan.way.x, plan.way.z, plan.time, 0);
+      return { ...plan, ...rest, sphere: new THREE.Sphere(undefined, Infinity) };
+    }
     const ring = toPoints(b.p);
     const { base, h } = sizeOf(b);
     const plan = { ring, base, h, middle: ringMiddle(ring), hit: point, dir };
@@ -85,12 +101,11 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
     yield;
     const wide = Math.max(...ring.map(([x, z]) => Math.hypot(x - plan.middle.x, z - plan.middle.z)));
     const sphere = new THREE.Sphere(new THREE.Vector3(plan.middle.x, base + top / 2, plan.middle.z), Math.hypot(wide, top / 2) + 8);
-    const parts = [];
     for (const part of houseBody(taken, plan, h < 9 ? 0xa06a50 : 0x9d978c)) {
       parts.push(part);
       yield;
     }
-    return { ...plan, b, top, sphere, hits: 0, falling: false, landed: false, uniforms: fellUniforms(), group: new THREE.Group(), parts };
+    return { ...plan, ...rest, top, sphere };
   }
   function work(until) {
     while (job && !job.done && performance.now() < until) {
@@ -104,16 +119,22 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
     const { body } = job;
     job = null;
     if (!body) return null;
-    b.cut = true; // przy ponownej budowie kwadratu ten dom pomijamy (rybnikModel.js)
-    eraseHouse(cityTile(b).houses, body.ring, ringsNear(game.map, b));
-    scene.add(body.group);
+    if (body.tower) {
+      body.tower.shell.visible = false;
+      body.tower.group.add(body.group);
+    } else {
+      b.cut = true; // przy ponownej budowie kwadratu ten dom pomijamy (rybnikModel.js)
+      eraseHouse(cityTile(b).houses, body.ring, ringsNear(game.map, b));
+      scene.add(body.group);
+    }
     bodies.set(b, body);
     return body;
   }
 
   function wound(body, point, dir) {
-    const size = Math.min(FELL.hole * (0.85 + Math.random() * 0.4), body.h * 0.4);
-    const scar = body.uniforms.fellScars.value[body.hits % SCARS].set(point.x, point.y, point.z, size);
+    const size = Math.min(FELL.hole * (0.85 + Math.random() * 0.4), body.h * 0.4) * (body.tower ? TOWER.hole : 1);
+    const { x, y, z } = body.tower?.spot ?? { x: 0, y: 0, z: 0 }; // kawałki wieży liczą od jej stopy
+    const scar = body.uniforms.fellScars.value[body.hits % SCARS].set(point.x - x, point.y - y, point.z - z, size);
     for (const part of body.parts) {
       if (punch(part.soup, { x: scar.x, y: scar.y, z: scar.z, r: size })) part.changed = true;
     }
@@ -128,13 +149,14 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
   }
 
   function collapse(body) {
-    const { b, h, top } = body;
-    Object.assign(body, { falling: true, age: -FELL.creak, last: fallTime(top) });
+    const { b, h, top, tower, way, time } = body;
+    const last = way ? time + TOWER.crush : fallTime(top);
+    Object.assign(body, { falling: true, age: -FELL.creak, last, landAt: way ? time : last * 0.72 });
     Object.assign(b, { felled: true, whole: b.h, h: pileHeight(h) });
     game.cityWalls.forget(b); // pocisk ma przelatywać nad gruzem, a nie wbijać się w dom, którego nie ma
-    audio.play('crumble', 0.95 * distanceVolume(away(body), 320), 0.75 + 4 / (h + 12));
-    feel.shake(Math.max(0, 0.7 - away(body) / 160));
-    game.say('🏚️ Dom się wali!');
+    audio.play('crumble', 0.95 * distanceVolume(away(body), 320 * loudOf(body)), 0.75 + 4 / (h + 12));
+    feel.shake(Math.max(0, 0.7 - away(body) / (160 * loudOf(body))));
+    game.say(way ? '🏭 Komin się przewraca!' : tower ? '🏭 Chłodnia się wali!' : '🏚️ Dom się wali!');
   }
 
   const away = ({ ring }) => Math.max(0, toRing(game.player.x, game.player.z, ring));
@@ -147,28 +169,30 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
 
   function land(body) { // gruz uderza w ziemię: przygniata wszystko, co było przy ścianach
     body.landed = true;
+    if (body.trail) body.ring = body.trail; // komin leży teraz długim pasem
     const { ring, h } = body;
-    const reach = reachOf(h);
+    const reach = body.trail ? TOWER.reach : reachOf(h);
     ring.forEach(([ax, az], i) => {
       const [bx, bz] = ring[(i + 1) % ring.length];
       const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / 6);
       for (let k = 0; k < steps; k++) feel.knockAround({ x: ax + ((bx - ax) * k) / steps, z: az + ((bz - az) * k) / steps }, reach);
     });
-    const big = cloudOf(h);
-    for (let i = 0; i < 16 + h; i++) blasts.fire.dust({ ...edgeSpot(body, 4), y: body.base + 1.5 }, big * 1.25, { speed: 11, color: DUST[i % 3] }); // tuman rozchodzi się po ulicy
+    const big = cloudOf(body);
+    for (let i = 0; i < 16 + Math.min(h, 220); i++) blasts.fire.dust({ ...edgeSpot(body, 4), y: body.base + 1.5 }, big * 1.25, { speed: 11, color: DUST[i % 3] }); // tuman rozchodzi się po ulicy
     if (away(body) < reach) feel.hurt(100, '🧱 Przygniótł Cię gruz!');
-    feel.shake(Math.max(0, 0.95 - away(body) / 180));
-    audio.play('boom', 0.7 * distanceVolume(away(body), 320), 0.42 + 3 / (h + 10));
+    feel.shake(Math.max(0, 0.95 - away(body) / (180 * loudOf(body))));
+    audio.play('boom', 0.7 * distanceVolume(away(body), 320 * loudOf(body)), 0.42 + 3 / (h + 10));
   }
 
   function smoulder(body, dt) {
-    const { h, base, age, last } = body;
-    const size = cloudOf(h);
+    const { h, base, age, last, tower, way, landed } = body;
+    const size = cloudOf(body);
+    if (tower) tower.working = Math.max(0, 1 - Math.max(0, age) / 2); // para się rozwiewa, a lampy gasną
     body.puffs = (body.puffs ?? 0) + dt * (age < last ? 34 : age < last + 1.5 ? 18 : 0); // kłęby tylko wtedy, gdy coś spada
     while (body.puffs > 1) {
       body.puffs--;
       const spot = edgeSpot(body, 3);
-      const lift = age < last ? Math.random() * Math.max(1, h - (FELL.pull / 2) * Math.max(0, age) ** 2) * 0.5 : 0.5;
+      const lift = way ? (landed ? 1 : 6 * Math.random()) : age < last ? Math.random() * Math.max(1, h - (FELL.pull / 2) * Math.max(0, age) ** 2) * 0.5 : 0.5;
       blasts.fire.dust({ ...spot, y: base + lift }, size, { speed: 5.5, color: DUST[Math.floor(Math.random() * 3)] });
     }
     if (age > last && age < last + SMOKE && away(body) < 160) blasts.fire.burn({ x: body.middle.x, y: base + pileHeight(h) * 0.7, z: body.middle.z }, 0.12, 1.5, dt);
@@ -177,9 +201,16 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
   return {
     // Najbliższy dom na drodze rakiety: { b, distance } albo null.
     aim(from, dir, range) {
-      const [toX, toZ] = [from.x + dir.x * range, from.z + dir.z * range];
+      const long = range + TOWER.skin;
+      const [toX, toZ] = [from.x + dir.x * long, from.z + dir.z * long];
       const near = game.map.find.buildings.inBox({ minX: Math.min(from.x, toX) - 1, maxX: Math.max(from.x, toX) + 1, minZ: Math.min(from.z, toZ) - 1, maxZ: Math.max(from.z, toZ) + 1 });
-      return rayHouse(from, dir, range, near, sizeOf);
+      const towers = near.filter((b) => plantOf(b) && !b.felled);
+      let best = rayHouse(from, dir, range, near.filter((b) => !towers.includes(b)), sizeOf);
+      for (const b of towers) {
+        const distance = rayTower(from, dir, long, plantOf(b));
+        if (distance < (best?.distance ?? long)) best = { b, distance };
+      }
+      return best;
     },
     // Rakieta wystrzelona: za chwilę trafi w dom b w miejscu point.
     expect(b, point, dir) {
@@ -212,7 +243,13 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
         seen.add(source);
         add(mesh, { ...mesh.geometry.attributes, ...(mesh.instanceColor ? { color: { itemSize: 3 } } : {}) });
       });
-      add(null, { position: { itemSize: 3 }, normal: { itemSize: 3 }, uv: { itemSize: 2 }, color: { itemSize: 3 } });
+      const blocks = { position: { itemSize: 3 }, normal: { itemSize: 3 }, uv: { itemSize: 2 }, color: { itemSize: 3 } };
+      add(null, blocks);
+      const tower = plantOf(game.map.buildings.find(plantOf));
+      if (tower) {
+        add(tower.shell, tower.shell.geometry.attributes);
+        add({ material: tower.lining }, blocks);
+      }
       scene.add(warmed.group);
     },
     step(dt) {
@@ -220,13 +257,13 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
       if (warmed?.group.visible && ++warmed.frames > 5) warmed.group.visible = false; // programy już są
       stones.update(dt);
       for (const body of bodies.values()) {
-        body.group.visible = away(body) < SEE;
+        body.group.visible = Boolean(body.tower) || away(body) < SEE;
         body.uniforms.lit.value = body.falling ? 0 : atmosphere.lit.value;
         if (!body.falling || body.age > body.last + SMOKE) continue;
         body.age += dt;
         body.uniforms.fellTime.value = Math.max(0, body.age);
         smoulder(body, dt);
-        if (!body.landed && body.age > body.last * 0.72) land(body);
+        if (!body.landed && body.age > body.landAt) land(body);
       }
     },
     // Naprawa świata: domy wracają na miejsce.
@@ -244,7 +281,8 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
         if (b.felled) b.h = b.whole;
         b.cut = b.felled = false;
         game.cityWalls.forget(b);
-        tiles.add(cityTile(b));
+        if (body.tower) Object.assign(body.tower, { working: 1 }).shell.visible = true;
+        else tiles.add(cityTile(b));
       }
       bodies.clear();
       for (const tile of tiles) tile?.rebuild();

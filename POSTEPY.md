@@ -1,5 +1,12 @@
 # Robbery World: co już zrobiliśmy
 
+## Poprawki po nocnych zmianach (27 grudnia 2026)
+
+- **Bazooka i radiowóz:** trafienie radiowozu w czasie pościgu zawieszało grę. Goniący radiowóz nie ma trasy (`route`), a zwykłe auto obok wraku o nią pytało (`roomBehind` w `marokoLife.js`). Teraz taki wrak to zwykła przeszkoda.
+- **Kominy i chłodnie elektrowni:** bazooka burzy prawdziwy model z `powerPlant.js`, a nie betonową bryłę z mapy, która wcześniej wyrastała wokół komina. Potrzeba 3 trafień, na dowolnej wysokości w zasięgu 260 m. Komin przewraca się cały (największy przez ok. 9 s), nigdy na gracza i tam, gdzie jest najmniej budynków. Zostaje kikut i pas gruzu. Chłodnia siada w miejscu, a para znika. „Napraw świat” stawia wszystko z powrotem.
+  - `towerPlan.js` (liczby: kształt, trafienie, kierunek, kawałki), `fellTower.js` (składa wieżę z kawałków), `fellShader.js` (`fellTip` = przewracanie). Resztę robi `fellFlow.js`, tak jak przy domach. Testy: `tests/towers.test.js`.
+  - Uproszczenie: budynki, na które spadnie komin, zostają całe (gruz leży na ich dachach).
+
 ## Praca nocna (24 grudnia 2026)
 
 Lista od użytkownika, robiona po kolei. Wysłane na GitHub i na stronę gry 24 grudnia 2026. Serwera w Cloudflare nie trzeba było wysyłać: jego kod po złożeniu jest taki sam jak poprzednio. Folder `podglad/` (zrzuty ekranu do porównań, 35 MB) jest tylko na komputerze.

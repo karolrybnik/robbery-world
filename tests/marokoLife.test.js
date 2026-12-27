@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { CARS, WALKERS, carNetwork, createLife, freeAhead, pushAway, stepCar, stepLife, stepWalkerNpc, walkNetwork } from '../src/marokoLife.js';
 import { startRoute, poseAt } from '../src/marokoRoutes.js';
 import { SPAWN, closestOnSegment, insidePolygon, toPoints } from '../src/marokoMap.js';
+import { wreck } from '../src/carWreck.js';
 
 const map = JSON.parse(readFileSync('assets/maps/maroko-nowiny.json', 'utf8'));
 const dice = (seed = 5) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -141,4 +142,21 @@ test('starsi ludzie chodzą wolniej, a po ponownym pojawieniu się zostają sob�
   life = stepLife(life, { x: SPAWN.x + 600, z: SPAWN.z }, 1 / 30);
   assert.deepEqual(life.walkers.map((w) => w.id), life.walkers.map((_, i) => i));
   assert.ok(life.walkers[0].pace <= 0.85 && life.walkers[1].pace >= 1.1);
+});
+
+test('wrak radiowozu trafionego w pościgu (bez trasy) nie psuje ruchu: auta przed nim stają', () => {
+  const network = carNetwork(SQUARE);
+  const wreckAt = (x, id) => ({ ...wreck({ id, x, z: 2, heading: -Math.PI / 2, speed: 20 }, undefined, () => 0.5), police: true, extra: true });
+  for (const id of [-1, 1000]) { // numer wraku nie ma znaczenia, zawsze zostaje na miejscu
+    let car = carOn(network, dice());
+    const unit = wreckAt(car.x + 30, id);
+    for (let t = 0; t < 8; t += 1 / 30) car = stepCar(car, network, [], [car, unit], 1 / 30, dice());
+    const left = unit.x - car.x;
+    assert.ok(car.speed < 0.3 && left > 4 && left < 12, `stoi ${left.toFixed(1)} m przed wrakiem`);
+  }
+  let life = createLife(map, SPAWN, dice(3));
+  const near = life.cars.find((c) => !c.bus);
+  life.cars.push({ ...wreckAt(0, 9000), x: near.x + 2, z: near.z + 2 });
+  for (let i = 0; i < 90; i++) life = stepLife(life, SPAWN, 1 / 30);
+  assert.ok(life.cars.every((c) => Number.isFinite(c.x) && Number.isFinite(c.z)));
 });

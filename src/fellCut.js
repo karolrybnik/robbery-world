@@ -117,16 +117,17 @@ const color = new THREE.Color();
 
 // Każdy trójkąt pamięta, z jakim kawałkiem spada: pivot = środek kawałka, shift i spin z fallOf. Dziury (punch) tego nie zmieniają.
 export const FALL = { pivot: 3, shift: 4, spin: 3 };
-const fallsOf = (plan) => {
+// plan.fall = własny sposób spadania (komin przewraca się w całości).
+export const fallsOf = (plan) => {
   const ready = new Map();
   return (block) => {
-    if (!ready.has(block)) ready.set(block, { pivot: [block.at[0], plan.base + block.at[1], block.at[2]], ...fallOf(block.at, block.wall, plan) });
+    if (!ready.has(block)) ready.set(block, { pivot: [block.at[0], plan.base + block.at[1], block.at[2]], ...(plan.fall ?? fallOf)(block.at, block.wall, plan) });
     return ready.get(block);
   };
 };
 
 // Beton w środku domu: grubość ścian, stropy i gruz. tint = kolor muru.
-function concreteOf(list, base, tint, fallFor) {
+export function concreteOf(list, base, tint, fallFor) {
   const soup = createSoup({ position: 3, normal: 3, uv: 2, color: 3, ...FALL });
   const { data } = soup;
   const { position, normal } = cube.attributes;
@@ -149,6 +150,18 @@ function concreteOf(list, base, tint, fallFor) {
   return soup;
 }
 
+// Dzieli zupę na drobne trójkąty i mówi każdemu, z czym spada. fallAt(x, y, z, trójkąt) = wynik fallsOf, limitOf i keep jak w refine.
+export function loosen(soup, limitOf, fallAt, keep) {
+  const loose = refine(soup, limitOf, keep);
+  const full = createSoup({ ...soup.sizes, ...FALL });
+  for (let t = 0; t < countOf(loose); t++) {
+    const corners = triangleAt(loose, t);
+    const fall = fallAt(...middleOf(corners), corners);
+    addTriangle(full, corners.map((corner) => ({ ...corner, ...fall })));
+  }
+  return full;
+}
+
 // Cały dom z kawałków, po jednym materiale: { mesh (skąd materiał) | null = beton, soup }. taken = wynik copyHouse.
 // To generator, bo liczy się po trochu, kiedy rakieta jeszcze leci.
 export function* houseBody(taken, plan, tint) {
@@ -157,15 +170,7 @@ export function* houseBody(taken, plan, tint) {
   yield { mesh: null, soup: concreteOf(list, plan.base, tint, fallFor) };
   for (const { mesh, soup } of taken) {
     const isTop = (corners) => corners[0].normal[1] > 0.5;
-    const loose = refine(soup, (corners) => (/^Rybnik/.test(mesh.name) ? 6 : isTop(corners) ? 2.4 : FELL.block * 1.25));
-    const full = createSoup({ ...soup.sizes, ...FALL });
-    for (let t = 0; t < countOf(loose); t++) {
-      const corners = triangleAt(loose, t);
-      const [x, y, z] = middleOf(corners);
-      const fall = fallFor(blockAt(x, y - plan.base, z, isTop(corners)));
-      addTriangle(full, corners.map((corner) => ({ ...corner, ...fall })));
-    }
-    yield { mesh, soup: full };
+    yield { mesh, soup: loosen(soup, (corners) => (/^Rybnik/.test(mesh.name) ? 6 : isTop(corners) ? 2.4 : FELL.block * 1.25), (x, y, z, corners) => fallFor(blockAt(x, y - plan.base, z, isTop(corners)))) };
   }
 }
 
