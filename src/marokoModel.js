@@ -22,15 +22,18 @@ import { lawnPatches } from './grassModel.js';
 import { daylight, daylightSky } from './districtLight.js';
 import { roadUV, roadFinish } from './districtGround.js';
 import { wetStreet } from './wetStreet.js';
+import { YARDS } from './orzepowickaPassage.js';
 import { followLamps, placeLamps } from './nightLights.js';
 import { buildSkyline } from './powerPlant.js';
 import { terrainAt,hasTerrain } from './terrain.js';
 import { terrainTiles,drape } from './terrainModel.js';
 
+const PAVING = 1.4; // tyle metrów ma obrazek drobnej kostki
 const HAZE = 0xafd4f6; // kolor nieba przy ziemi: w nim znikają dalekie budynki
 
 // Pas ulicy o podanej szerokości, z okrągłymi łączeniami na zakrętach.
-export function addStrip(batch, points, width, y, tile, asphalt=false) {
+// piece = najwyżej tyle metrów ma kawałek na pochyłym terenie: im mniejszy, tym dokładniej leży na ziemi.
+export function addStrip(batch, points, width, y, tile, asphalt=false, piece=3) {
   const r = width / 2;
   for (const [i,a] of points.entries()) {
     const [x,z]=a;
@@ -45,7 +48,7 @@ export function addStrip(batch, points, width, y, tile, asphalt=false) {
     const nx = (-(b[1] - a[1]) / length) * r;
     const nz = ((b[0] - a[0]) / length) * r;
     const strip=asphalt ? roadUV(batch,a,b,r) : batch;
-    const along=hasTerrain()?Math.ceil(length/3):1,across=hasTerrain()?Math.ceil(width/3):1;
+    const along=hasTerrain()?Math.ceil(length/piece):1,across=hasTerrain()?Math.ceil(width/piece):1;
     const at=(s,t)=>[a[0]+(b[0]-a[0])*s/along+nx*(1-2*t/across),a[1]+(b[1]-a[1])*s/along+nz*(1-2*t/across)];
     for(let s=0;s<along;s++)for(let t=0;t<across;t++){
       const p=at(s,t),q=at(s+1,t),u=at(s+1,t+1),v=at(s,t+1);
@@ -78,10 +81,12 @@ function streetLooks() {
   if(looks) return looks;
   const profile=districtProfile();
   looks={
+    paving: profile ? surface('sidewalk', 0xffffff, .82, ground) : texturedMaterial('kostka', 1, 1, 0xffffff, ground),
     sidewalk: profile ? surface('sidewalk', 0xfffefa, .82, ground) : texturedMaterial('kostka', 1, 1, 0xffffff, ground),
     asphalt: profile ? surface('asphalt', 0xe7ebed, .54, ground) : texturedMaterial('asfalt', 1, 1, 0xffffff, ground),
     lines: plainMaterial(0xffffff, ground),
   };
+  if(profile) looks.paving.color.setScalar(1.75); // nowa kostka jest jaśniejsza niż stare chodniki
   if(profile?.detail) for(const [kind,material] of Object.entries(looks)) wetStreet(roadFinish(material,kind),kind);
   return looks;
 }
@@ -108,12 +113,12 @@ function buildGround(scene, map) {
 
 // Długie trójkąty parkingów i placów dzielimy wzdłuż osi świata.
 // Próbkowanie wyłącznie na obwodzie może unieść cały plac nad doliną.
-function plaza(batch,ring,y,tile){
+function plaza(batch,ring,y,tile,piece=4){
   if(!hasTerrain())return flatShape(batch,ring,y,tile);
   function divide(poly){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);
     const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...zs)-Math.min(...zs);
-    if(Math.max(w,h)<=4){
+    if(Math.max(w,h)<=piece){
       for(let i=2;i<poly.length;i++)flatTriangle(batch,poly[0],poly[i-1],poly[i],y,tile);
       return;
     }
@@ -138,19 +143,24 @@ function plaza(batch,ring,y,tile){
 
 // Ulice w jednym kwadracie miasta.
 function buildStreets(scene, map) {
-  const layers = { sidewalk: drape(createBatch()), asphalt: drape(createBatch()), lines: drape(createBatch()) };
+  const layers = { paving: drape(createBatch()), sidewalk: drape(createBatch()), asphalt: drape(createBatch()), lines: drape(createBatch()) };
   const detailed=!!districtProfile()?.detail;
   const parking=detailed ? roadUV(layers.asphalt) : layers.asphalt;
   for (const ring of map.parkings) plaza(parking, toPoints(ring), 0.02, TILE.asfalt);
-  for (const ring of map.squares) plaza(layers.sidewalk, toPoints(ring), 0.01, TILE.kostka); // Rynek i inne place
+  for (const ring of map.squares) { // Rynek i inne place
+    if (YARDS.includes(ring)) plaza(layers.paving, toPoints(ring), 0.03, PAVING, 1);
+    else plaza(layers.sidewalk, toPoints(ring), 0.01, TILE.kostka);
+  }
   for (const road of map.roads) {
     const points = toPoints(road.p);
     if (road.t !== 'service') addStrip(layers.sidewalk, points, road.w + (road.t === 'road' ? 4 : 0), 0.01, TILE.kostka);
-    if (road.t !== 'path') addStrip(layers.asphalt, points, road.w, 0.02, TILE.asfalt, detailed);
+    if (road.paved) addStrip(layers.paving, points, road.w, 0.03, PAVING, false, 1); // jezdnia z kostki
+    else if (road.t !== 'path') addStrip(layers.asphalt, points, road.w, 0.02, TILE.asfalt, detailed);
     if (road.lined) addDashes(layers.lines, points, 0.03);
   }
   const look = streetLooks();
   layers.sidewalk.addTo(scene, look.sidewalk, { order: -3 });
+  layers.paving.addTo(scene, look.paving, { order: -3 });
   layers.asphalt.addTo(scene, look.asphalt, { order: -2 });
   layers.lines.addTo(scene, look.lines, { order: -1 });
 }

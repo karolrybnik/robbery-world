@@ -2,6 +2,7 @@
 import { basilica } from './basilica.js';
 import { mall } from './mallModel.js';
 import { station, townHall } from './townHall.js';
+import { cottage, substation } from './orzepowickaHouses.js';
 import { placeKind } from './mallPlan.js';
 import { frontEdge } from './marokoFacades.js';
 
@@ -10,6 +11,8 @@ export function cityPlace(scene, b, ring, base, pilot) {
   const kind = placeKind(b, ring);
   if (!kind) return false;
   if (kind === 'basilica') basilica(scene, b, base);
+  if (kind === 'substation') substation(scene, b, ring, base);
+  if (kind === 'cottage') cottage(scene, b, ring, base);
   if (kind === 'mall' || kind === 'hall') mall(scene, b, ring, base);
   if (kind === 'townHall' || kind === 'station') {
     const { t, sign, ...plain } = b;

@@ -39,9 +39,9 @@ export function shopIndex(rows = []) {
 }
 
 // Na jakiej wysokości stoi budynek. Dom ze sklepami ma próg na poziomie chodnika przed nimi, inny stoi na średniej wysokości rogów.
-// shops = [[numer ściany, ...], ...] albo undefined.
-export function groundLevel(ring, shops, heightAt) {
-  if (!shops) return ring.reduce((sum, [x, z]) => sum + heightAt(x, z), 0) / ring.length;
+// shops = [[numer ściany, ...], ...] albo undefined. lift = o ile wyżej jest parter z podestem i schodami (b.lift).
+export function groundLevel(ring, shops, heightAt, lift = 0) {
+  if (!shops) return lift + ring.reduce((sum, [x, z]) => sum + heightAt(x, z), 0) / ring.length;
   const ends = shops.flatMap(([edge]) => [ring[edge], ring[(edge + 1) % ring.length]]);
   return Math.max(...ends.map(([x, z]) => heightAt(x, z))) - 0.05;
 }

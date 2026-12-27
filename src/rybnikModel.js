@@ -10,6 +10,7 @@ import { buildRoadside } from './roadsideModel.js';
 import { addFurniture, streetIndex } from './streetFurniture.js';
 import { addLocalTrees } from './districtPlants.js';
 import { buildCampus } from './campusModel.js';
+import { buildPassage } from './orzepowickaPassageModel.js';
 import { buildStadium } from './stadiumModel.js';
 import { districtStream } from './districtStream.js';
 import { addDoors } from './blockDoors.js';
@@ -69,7 +70,7 @@ export function createCityModel(scene, map, { buildStreets, plantTrees, landscap
     const houses=new THREE.Group();
     buildBuildings(houses,tile,true,extra);
     addDoors(houses,tile,extra,prepare);
-    for(const b of tile.buildings)if(b.cut)eraseHouse(houses,toPoints(b.p),ringsNear(map,b)); // zburzone leżą osobno
+    for(const b of tile.buildings)if(b.cut)eraseHouse(houses,b,ringsNear(map,b)); // zburzone leżą osobno
     landscape?.draw(tile,around(tile),extra);
     prepare(houses);
     if(group.userData.houses)remove(group.userData.houses);
@@ -100,6 +101,7 @@ export function createCityModel(scene, map, { buildStreets, plantTrees, landscap
   function build(tile) {
     const group = new THREE.Group();
     buildStreets(group, tile);
+    if(tile.key==='-1,-1') buildPassage(group);
     if(tile.key==='4,-1') buildCampus(group);
     if(tile.key==='7,-5') buildStadium(group);
     addFurniture(group,furniture.get(tile.key));

@@ -7,6 +7,7 @@ const BIG = 3000; // m²: od takiej wielkości market wygląda jak galeria
 // Nazwa modelu z cityPlaces.js albo null (zwykły dom).
 export function placeKind(b, ring) {
   if (b.closed || b.photo || b.design || b.truck) return null;
+  if (b.place) return b.place; // 'substation' i 'cottage' z orzepowickaPassage.js
   if (b.sign === 'BAZYLIKA' && b.t) return 'basilica';
   if (b.sign === 'RATUSZ' && b.t) return 'townHall';
   if (b.sign === 'DWORZEC PKP') return 'station';

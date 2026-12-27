@@ -13,6 +13,9 @@ export const LOOKS = {
   slab: { side: '3W 3L 3L 3W 1.5n 1.5n', pairs: true, patches: true, rails: [0x8d8e8c, 0xa9aaa6, 0x6a6d70] },
   // Bloki przy Bohaterów Westerplatte: pola z oknami i rurą, między nimi jasne pasy z loggiami o pełnych balustradach.
   low: { side: '3W | 3W 3L+ 3L+', stairs: true, gable: true },
+  // Bloki Orzepowicka 20 i 22 oraz żółty za nimi (orzepowickaPassage.js wpisuje je do b.look): na każdej połowie dwie pary
+  // długich loggii i pas klatki, pod dachem wąski pas bez okien. Ściana z wejściami ma same okna i kolorowy pas przy drzwiach.
+  estate: { side: '0.55- 5.7L 0.3- 5.7L 0.3- 3.4W 0.3- 5.7L 0.3- 5.7L 0.55-', attic: true, bands: true },
 };
 
 const ESTATES = [-700, 600, -650, 1450]; // Nowiny, Dworek i Dąbrówki: od x do x, od z do z
@@ -39,6 +42,7 @@ export function sideLength(ring, index) {
 
 // h = wysokość z pomiaru. Część wieżowców jest w OpenStreetMap zwykłym "domem" bez liczby pięter.
 export function lookOf(b, h = b.h) {
+  if (b.look) return LOOKS[b.look];
   if (!['block', 'house'].includes(b.k) || b.design || b.photo || b.truck) return null;
   const ring = Array.from({ length: b.p.length / 2 }, (_, i) => [b.p[2 * i], b.p[2 * i + 1]]);
   const [x, z] = ring.reduce(([sx, sz], [px, pz]) => [sx + px / ring.length, sz + pz / ring.length], [0, 0]);
@@ -88,6 +92,13 @@ export function entrancePattern(count, doors, pitch) {
   }
   return words.join(' ');
 }
+
+// Ściana z wejściem w blokach z b.look: okno w każdym polu, a przy drzwiach drugi kolor, oddzielony rurami.
+export const inBand = (doors, i) => doors.some((door) => Math.abs(door - i) <= 2);
+export const bandPattern = (count, doors, pitch) => Array.from({ length: count }, (_, i) => {
+  const band = inBand(doors, i);
+  return `${i && band !== inBand(doors, i - 1) ? '| ' : ''}${pitch.toFixed(3)}W${band ? '+' : ''}`;
+}).join(' ');
 
 // Od jakiej długości ściana ma okna. W wieżowcach krótsze boki to gładkie szczyty.
 export const blankBelow = (look, ring, front) => (look?.attic ? Math.max(...ring.map((_, i) => sideLength(ring, i))) * 0.85 : Math.min(15, lengthOf(front) * 0.42));

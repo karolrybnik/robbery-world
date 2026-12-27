@@ -14,7 +14,7 @@ import { roadFinish } from './districtGround.js';
 import { pilotModel, guessModel, facadePlan, chimneySpot, doorColumns } from './districtPilot.js';
 import { facadeAtlas } from './districtAtlas.js';
 import { cellUV } from './facadeCells.js';
-import { blankBelow, entrancePattern, lookOf, painterOf, sideLength, streetHouse } from './drawnFacades.js';
+import { bandPattern, blankBelow, entrancePattern, inBand, lookOf, painterOf, sideLength, streetHouse } from './drawnFacades.js';
 import { drawnCell, drawnSide, wallTools } from './drawnWalls.js';
 import { texturedMaterial } from './textures.js';
 
@@ -98,7 +98,7 @@ function modules(scene,index) {
     if (!groups.has(key)) groups.set(key,{name,x:(cx+.5)*size,z:(cz+.5)*size,size,range,list:[]});
     const matrix = new THREE.Matrix4().makeRotationY(angle);
     matrix.scale(new THREE.Vector3(w,h,d)).setPosition(x,y+(name==='fence'?terrainAt(x,z):this.base),z);
-    groups.get(key).list.push(matrix);
+    groups.get(key).list.push(Object.assign(matrix,{house:this.house}));
   }
   function finish() {
     const cells = [];
@@ -113,6 +113,7 @@ function modules(scene,index) {
       mesh.userData.facade=true;
       mesh.castShadow=mesh.receiveShadow=true;
       list.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
+      mesh.userData.houses=list.map(({house})=>house); // po tym burzenie poznaje, co do kogo należy (fellCut.js)
       scene.add(mesh);
       cell.mesh=mesh;
       delete cell.list;
@@ -180,7 +181,7 @@ function walls(batch,details,paths,fronts,model,b,ring,plan,color) {
       continue;
     }
     const doors=entrance ? doorColumns(model,count) : [];
-    const entry=look?.attic && !blind && shop===undefined ? entrancePattern(count,doors,pitch) : null;
+    const entry=look?.attic && !blind && shop===undefined ? (look.bands?bandPattern:entrancePattern)(count,doors,pitch) : null;
     if(entry) drawnSide(look,b,{...plan,color},{batch,add,pipe},a,c,w,entry);
     const paint=look && painterOf(look,b,{...plan,color},w), wall=look && wallTools(batch,a,c,w,seed);
     for(let i=0;i<count;i++) {
@@ -207,7 +208,7 @@ function walls(batch,details,paths,fronts,model,b,ring,plan,color) {
       for(let j=0;j<(blind||entry?1:floors);j++) {
         const y=step*j;
         const variant=Math.abs(Math.imul(73856093,i)^Math.imul(19349663,j)^seed);
-        const tint=!look?(accentBand?accent:color):blind&&look.gable||door&&look.stairs?paint.second:blind?color:paint.at(middle,j);
+        const tint=!look?(accentBand?accent:color):blind&&look.gable||door&&look.stairs||look.bands&&inBand(doors,i)?paint.second:blind?color:paint.at(middle,j);
         let id=family*10+(block?variant%10:seed%5+5*(variant%3===0?1:0));
         if(blind || (!j && !door && shop!==undefined)) id=99;
         else if(shed) id=90+seed%4;
@@ -241,12 +242,12 @@ export function pilotTile(scene,flatRoofs,tiles,gables,addGable,extra) {
       const model=pilotModel(index,b,extra) ?? guessModel(b);
       if(!model) return false;
       used=true;
-      paper.base=upper.base=measured.base=details.base=base;
+      paper.base=upper.base=measured.base=details.base=base; details.house=b.p;
       const plan=facadePlan(b,model), {h,seed}=plan;
       const street=streetHouse(b,seed), tint=street?.roof ?? roofs[seed%roofs.length], color=b.c ?? street?.wall ?? paints[seed%paints.length];
       walls(paper,details,paths,fronts,model,b,ring,plan,color);
       const shops=shopWalls(b); // przed sklepem nie ma ogródka ani płotu
-      if(!shops) garden(plants,model,seed);
+      if(!shops && !b.bare) garden(plants,model,seed);
       if(model.drive) {
         const [a,c,d,e]=model.drive;
         const reach=(from,to)=>{

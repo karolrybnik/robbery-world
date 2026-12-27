@@ -1,4 +1,5 @@
 // Wczytuje plik mapy Escooter Life. null = nie udało się (zwykła gra i tak działa).
+import { withPassage } from './orzepowickaPassage.js';
 import { withPumptrack } from './pumptrack.js';
 import { withRailway } from './railway.js';
 import { withSkatepark } from './skatepark.js';
@@ -23,7 +24,7 @@ export async function loadDistrict() {
       loadTerrain(),
       loadFile('rybnik-rails').catch((error) => console.warn('Nie udało się wczytać torów, pociągów nie będzie.', error)),
     ]);
-    const city = withRailway(joinCity(withTruck(withSkatepark(withPumptrack(center))), rest ? withStadium(rest) : null), rails);
+    const city = withRailway(joinCity(withTruck(withSkatepark(withPumptrack(withPassage(center)))), rest ? withStadium(rest) : null), rails);
     setTerrain(terrain);
     if (terrain) setWater(city); // na płaskiej mapie awaryjnej woda jest tylko narysowana
     city.parked = parkingCars();

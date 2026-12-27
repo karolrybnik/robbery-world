@@ -31,7 +31,7 @@ const DUST = [0xb8ae9e, 0xa79c8b, 0xc4bbab];
 function sizeOf(b) {
   const pilot = districtPilot();
   const model = !b.felled && pilot && (pilotModel(pilot, b, cityTile(b)?.extra) ?? guessModel(b));
-  return { base: groundLevel(toPoints(b.p), shopWalls(b), terrainAt), h: model ? facadePlan(b, model).h : b.h };
+  return { base: groundLevel(toPoints(b.p), shopWalls(b), terrainAt, b.lift), h: model ? facadePlan(b, model).h : b.h };
 }
 
 let concrete = null;
@@ -95,7 +95,7 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
     const plan = { ring, base, h, middle: ringMiddle(ring), hit: point, dir };
     plan.groundUnder = (x, z) => terrainAt(x, z) - plan.base;
     const houses = cityTile(b)?.houses;
-    const taken = houses ? copyHouse(houses, ring, ringsNear(game.map, b)) : [];
+    const taken = houses ? copyHouse(houses, b, ringsNear(game.map, b)) : [];
     if (!taken.length) return null;
     const top = Math.max(h, ...taken.map(({ soup: { data: { position } } }) => position.reduce((best, v, i) => (i % 3 === 1 && v > best ? v : best), -Infinity) - base)); // razem z wieżą
     yield;
@@ -124,7 +124,7 @@ export function createFelling({ scene, blasts, audio, game, feel }) {
       body.tower.group.add(body.group);
     } else {
       b.cut = true; // przy ponownej budowie kwadratu ten dom pomijamy (rybnikModel.js)
-      eraseHouse(cityTile(b).houses, body.ring, ringsNear(game.map, b));
+      eraseHouse(cityTile(b).houses, b, ringsNear(game.map, b));
       scene.add(body.group);
     }
     bodies.set(b, body);

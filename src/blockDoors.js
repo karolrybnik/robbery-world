@@ -45,7 +45,7 @@ export function addDoors(houses, tile, extra, prepare) {
   const found = tile.buildings.filter((b) => !b.felled).flatMap((b) => {
     const ring = toPoints(b.p);
     const model = pilot && (pilotModel(pilot, b, extra) ?? guessModel(b));
-    return stairwells(b, ring, model, groundLevel(ring, shopWalls(b), terrainAt), terrainAt);
+    return stairwells(b, ring, model, groundLevel(ring, shopWalls(b), terrainAt, b.lift), terrainAt);
   });
   doors.set(tile.key, found);
   if (!found.length) return;

@@ -1,6 +1,6 @@
 // Stary ratusz na Rynku i dworzec PKP. Ściany z oknami rysuje districtModel.js, tu są wieża, portyk, zegary i zadaszenia.
 import * as THREE from 'three';
-import { clockFace, face, place, round } from './placeParts.js';
+import { clockFace, face, frontPlace, round } from './placeParts.js';
 import { bothSidesLit, createBatch } from './batch.js';
 
 const WHITE = 0xf4efe2;
@@ -12,12 +12,6 @@ let trim = null;
 const plasterTrim = () => (trim ??= bothSidesLit(new THREE.MeshStandardMaterial({ roughness: 0.85 })));
 const dome = new THREE.LatheGeometry([[0, 1], [0.09, 0.93], [0.2, 0.84], [0.36, 0.7], [0.5, 0.52], [0.66, 0.38], [0.86, 0.22], [1, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 4);
 const drum = new THREE.CylinderGeometry(1, 1, 1, 8);
-
-// Układ frontu: x wzdłuż ściany, z na zewnątrz to wartości ujemne. edge = [a, b] ściany frontowej.
-function frontPlace(scene, [a, b], base) {
-  const m = place(scene, a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), base);
-  return { ...m, length: Math.hypot(b[0] - a[0], b[1] - a[1]) };
-}
 
 // Zegar z obwódką. yaw = w którą stronę patrzy (PI = na zewnątrz frontu).
 function clock({ put }, [x, y, z], size, yaw) {

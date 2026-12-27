@@ -18,6 +18,7 @@ import { university } from './university.js';
 import { buildTruck } from './truckModel.js';
 import { photoWall } from './facadeShader.js';
 import { cityPlace } from './cityPlaces.js';
+import { dressBlock } from './orzepowickaHouses.js';
 import { gableRoof, splitAtRidge, wallsUnderRoof, widen } from './marokoRoofs.js';
 
 // Gdy nie wiemy, jaki kolor ma budynek naprawdę, dostaje jeden z tych.
@@ -112,10 +113,10 @@ export function buildBuildings(scene, map, allowDetail = true, extra = null) {
   const flatRoofs = createBatch(); // czarna papa
   const greenRoofs = createBatch(); // dach z roślinami (żłobek)
   const pilot = allowDetail && pilotTile(scene,flatRoofs,tiles,gables,addGable,extra);
-  map.buildings.forEach((b, k) => {
+  const raise = (b, k) => {
     const ring=toPoints(b.p);
     const levels=ring.map(([x,z])=>terrainAt(x,z));
-    base=groundLevel(ring,allowDetail?shopWalls(b):undefined,terrainAt);
+    base=groundLevel(ring,allowDetail?shopWalls(b):undefined,terrainAt,b.lift);
     const floor=Math.min(...levels);
     if(!b.closed&&!b.truck && (floor<base || base!==0)){
       for(const [a,c] of edgesOf(ring)){
@@ -123,12 +124,12 @@ export function buildBuildings(scene, map, allowDetail = true, extra = null) {
         if(len<.01)continue;
         let low=floor;
         for(let i=2;i<len;i+=2)low=Math.min(low,terrainAt(a[0]+(c[0]-a[0])*i/len,a[1]+(c[1]-a[1])*i/len));
-        wallPiece(foundations,{a,b:c,y:[low-.65,base],u:[0,len/3],v:[0,1]},0x887f73);
+        wallPiece(foundations,{a,b:c,y:[low-.65,base],u:[0,len/3],v:[0,1]},b.plinth??0x887f73);
       }
     }
     for(const batch of [gables,tiles,flatRoofs,greenRoofs])batch.base=base;
     if (allowDetail && university(scene,b,base)) return;
-    if (allowDetail && districtProfile()?.detail && cityPlace(scene,b,ring,base,pilot)) return;
+    if (allowDetail && (b.place || districtProfile()?.detail) && cityPlace(scene,b,ring,base,pilot)) return;
     if (b.closed) { // Praktiker ma własne ściany, bo da się do niego wejść
       buildPraktiker(scene, b);
       return;
@@ -140,6 +141,7 @@ export function buildBuildings(scene, map, allowDetail = true, extra = null) {
     const i = b.i ?? k;
     if (pilot && pilot.add(b,ring,base)) {
       if (b.sign) addSign(scene, b, ring, base);
+      if (b.dress) dressBlock(scene, b, base);
       return;
     }
     if (allowDetail && b.design === 'orzepowicka18' && addBlock(scene, frontEdge(b, ring),
@@ -156,6 +158,11 @@ export function buildBuildings(scene, map, allowDetail = true, extra = null) {
     for (const tower of b.t ?? []) addTower(gables, tower, color);
     if (b.sign) addSign(scene, b, ring,base);
     if (b.design) dressOrzepowicka18(scene, b, ring);
+  };
+  map.buildings.forEach((b, k) => {
+    const first = scene.children.length;
+    raise(b, k);
+    for (const model of scene.children.slice(first)) model.userData.house = b.p; // po tym burzenie poznaje, co do kogo należy (fellCut.js)
   });
   if(pilot) pilot.finish();
   foundations.addTo(scene,once('foundation',()=>texturedMaterial('concrete',1,1)),{shadow:true});

@@ -1,7 +1,7 @@
 // Burzenie domów bazooką: dziury, kawałki i dokąd spadają.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FELL, canFell, fallOf, fallTime, hitsFor, innards, pileHeight, reachOf, rayHouse, ringMiddle, ringsNear, toRing } from '../src/fellPlan.js';
+import { FELL, canFell, createNiches, fallOf, fallTime, hitsFor, innards, pileHeight, reachOf, rayHouse, ringMiddle, ringsNear, toRing } from '../src/fellPlan.js';
 import { addTriangle, countOf, createSoup, middleOf, pour, punch, refine, triangleAt } from '../src/soup.js';
 import { SHOP_ITEMS, WEAPONS } from '../src/weaponCatalog.js';
 import { GUNS } from '../src/commands.js';
@@ -72,6 +72,57 @@ test('dom składa się ze ścian, stropów i gruzu, a kawałków nie jest za du�
   assert.equal(blockAt(-0.4, 30, 6, true).wall, null, 'okap kładzie się na płask');
   assert.equal(blockAt(5, 4, -0.1), blockAt(5.1, 4.2, -0.05), 'sąsiednie miejsca to ten sam kawałek');
   assert.ok(Math.abs(blockAt(5, 48, 5).at[1] - 48) < 2.7, 'wieża nad dachem spada ze swojej wysokości');
+});
+
+// Obrócony dom 20 x 10 m i cztery rogi każdego kawałka betonu, który nie jest gruzem.
+const [sin, cos] = [Math.sin(0.3), Math.cos(0.3)];
+const turned = (x, z) => [x * cos - z * sin, x * sin + z * cos];
+const slanted = [turned(0, 0), turned(20, 0), turned(20, 10), turned(0, 10)];
+const cornersOf = ({ at, size, turn }) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+  const [x, z] = [(i * size[0]) / 2, (j * size[2]) / 2];
+  return [at[0] + x * Math.cos(turn) + z * Math.sin(turn), at[2] - x * Math.sin(turn) + z * Math.cos(turn)];
+});
+const outermost = (list) => Math.max(...list.flatMap(cornersOf).map(([x, z]) => toRing(x, z, slanted)));
+// Prostokąt elewacji na ścianie z = 0: od s0 do s1 metrów wzdłuż, deep metrów w głąb domu, na wysokości od y0 do y1 nad poziomem 5.
+const lookAt = (niches, [s0, s1], [y0, y1], deep, way = 1) => {
+  const [a, b] = [turned(s0, deep), turned(s1, deep)];
+  const [p, q, r, s] = [[a, y0], [b, y0], [b, y1], [a, y1]].map(([[x, z], y]) => [x, y + 5, z]);
+  const position = [9, 9, 9, ...p, ...q, ...r, ...p, ...r, ...s]; // pierwszy punkt nie należy do ściany
+  for (const t of [3, 12]) niches.face(position, t, 5, way * sin, -way * cos);
+};
+
+test('beton nie wystaje przez elewację, także gdy dom stoi ukosem', () => {
+  const { list } = innards(slanted, 30);
+  const solid = (tone) => list.filter((block) => block.tone === tone);
+  assert.ok(solid('wall').length > 100 && solid('slab').length > 100);
+  assert.ok(outermost(solid('wall')) < -0.04, `${outermost(solid('wall'))}`);
+  assert.ok(outermost(solid('slab')) < 0.01, `${outermost(solid('slab'))}`);
+});
+
+test('beton chowa się za wnęką balkonu, a reszta ściany stoi jak dotąd', () => {
+  const niches = createNiches(slanted, 12);
+  lookAt(niches, [4, 6.6], [3.2, 5.8], 1.15);
+  const { list, blockAt } = innards(slanted, 12, niches.deep);
+  const middle = [...turned(5.3, 1.15)];
+  const wall = blockAt(turned(5.3, 0)[0], 4.5, turned(5.3, 0)[1]);
+  assert.equal(wall.tone, 'wall');
+  assert.ok(outermost([wall]) < -1.19, `${outermost([wall])}`);
+  const moved = list.filter((block) => block.tone === 'wall' && !innards(slanted, 12).list.some(({ at }) => at.every((v, n) => Math.abs(v - block.at[n]) < 1e-9)));
+  assert.ok(moved.length >= 1 && moved.length <= 4, `${moved.length}`); // tylko pola, w których jest wnęka
+  for (const tone of ['slab', 'bit', 'rod']) for (const { at } of list.filter((block) => block.tone === tone)) assert.ok(toRing(at[0], at[2], slanted) < -1.15, tone);
+  assert.ok(outermost(list.filter(({ tone }) => tone === 'slab')) < -1.14);
+  assert.ok(blockAt(middle[0], 4.5, middle[1])); // tył wnęki ma z czym spaść
+});
+
+test('za wnękę nie liczy się płaska ściana, wnętrze domu ani to, co stoi na dachu', () => {
+  const niches = createNiches(slanted, 12);
+  lookAt(niches, [4, 6.6], [3.2, 5.8], 0); // zwykła ściana
+  lookAt(niches, [4, 6.6], [3.2, 5.8], -0.3); // balustrada przed ścianą
+  lookAt(niches, [4, 6.6], [3.2, 5.8], 5); // głęboko w środku
+  lookAt(niches, [4, 6.6], [3.2, 5.8], 1, -1); // patrzy do środka domu
+  lookAt(niches, [4, 6.6], [12.1, 14], 1); // nadbudówka na dachu
+  lookAt(niches, [22, 24], [3.2, 5.8], 1); // obok domu
+  assert.equal(niches.deep.size, 0);
 });
 
 test('wszystko spada na ziemię, nic się w nią nie zapada, a gruz leży blisko domu', () => {

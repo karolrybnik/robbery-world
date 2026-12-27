@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LOOKS, blankBelow, entrancePattern, lookOf, painterOf, patchesOf, sectionsOf, sideLength, streetHouse } from '../src/drawnFacades.js';
+import { LOOKS, bandPattern, blankBelow, entrancePattern, inBand, lookOf, painterOf, patchesOf, sectionsOf, sideLength, streetHouse } from '../src/drawnFacades.js';
 import { doorColumns, facadePlan, guessModel } from '../src/districtPilot.js';
 import { isOpenBlock } from '../src/blockPlan.js';
+import { withPassage } from '../src/orzepowickaPassage.js';
 
 const box = (x, z, w, d) => [x, z, x + w, z, x + w, z + d, x, z + d];
 const ringOf = (p) => Array.from({ length: p.length / 2 }, (_, i) => [p[2 * i], p[2 * i + 1]]);
@@ -74,8 +75,22 @@ test('kolorowe prostokąty są zawsze te same i zajmują część ściany', () =
   assert.deepEqual([...used].sort(), ['#97c653', '#b3b5b4']);
 });
 
-test('na prawdziwej mapie są wszystkie trzy wzory i domy przy Zebrzydowickiej', () => {
-  const { buildings } = JSON.parse(readFileSync(new URL('../assets/maps/maroko-nowiny.json', import.meta.url), 'utf8'));
+test('blok z wpisanym wyglądem: osiem długich loggii, a ściana z wejściami ma okna i kolorowy pas przy drzwiach', () => {
+  assert.equal(lookOf({ ...tower, look: 'estate' }, 34), LOOKS.estate);
+  const side = sectionsOf(LOOKS.estate.side, 56.2);
+  assert.deepEqual(['L', 'W'].map((kind) => side.filter((s) => s.kind === kind).length), [8, 2]);
+  const list = sectionsOf(bandPattern(18, [4, 13], 3.08), 55.4);
+  assert.equal(list.filter(({ kind }) => kind === 'W').length, 18);
+  assert.equal(list.filter(({ kind }) => kind === '|').length, 4); // rura na każdej granicy kolorów
+  assert.ok(Math.abs(list.at(-1).to - 55.4) < 1e-6);
+  const colored = list.filter(({ accent }) => accent);
+  assert.equal(colored.length, 10);
+  assert.ok(colored[0].from > 6 && colored[0].from < 6.3);
+  assert.ok(inBand([4], 2) && inBand([4], 6) && !inBand([4], 7) && !inBand([], 0));
+});
+
+test('na prawdziwej mapie są wszystkie wzory i domy przy Zebrzydowickiej', () => {
+  const { buildings } = withPassage(JSON.parse(readFileSync(new URL('../assets/maps/maroko-nowiny.json', import.meta.url), 'utf8')));
   for (const look of Object.values(LOOKS)) assert.ok(buildings.some((b) => lookOf(b) === look));
   const row = buildings.filter((b) => streetHouse(b, 1));
   assert.ok(row.length >= 12 && row.length < 40, `${row.length}`);

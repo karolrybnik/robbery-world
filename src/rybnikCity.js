@@ -6,6 +6,7 @@ import { shopWalls } from './praktiker.js';
 import { churchWalls } from './church.js';
 import { campusWalls } from './campus.js';
 import { isStadium, stadiumWalls } from './stadium.js';
+import { passageWalls } from './orzepowickaPassage.js';
 
 export const TILE_SIZE = 250; // bok kwadratu w metrach
 const EDGE = 1.5; // ściany na brzegu kwadratu pamiętamy też w sąsiednim
@@ -81,7 +82,7 @@ export function splitCity(map, extraTiles=[]) {
 
 // Ściany jak createWalls, ale liczone dopiero wtedy, gdy ktoś się zbliży do danego kwadratu.
 export function createCityWalls(map) {
-  const border = createWalls({ wall: map.wall, buildings: [...(map.parked ?? []), ...campusWalls(), ...stadiumWalls()], trees: [] });
+  const border = createWalls({ wall: map.wall, buildings: [...(map.parked ?? []), ...campusWalls(), ...stadiumWalls(), ...passageWalls()], trees: [] });
   const trees = createGrid(toPoints(map.trees), ([x, z]) => ({ minX: x - EDGE, maxX: x + EDGE, minZ: z - EDGE, maxZ: z + EDGE }), TILE_SIZE);
   const tiles = new Map();
   function tileWalls(tx, tz) {

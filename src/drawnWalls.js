@@ -9,6 +9,8 @@ const SHALLOW = { deep: 0.06, proud: 0.62 }; // przy wejściu za ścianą są mi
 const SLAB = 0.17;
 const RAIL = 1.12;
 const PROUD = 0.05; // o tyle balustrada wystaje przed ścianę
+const LOFT = 0.9; // wysokość pasa bez okien pod dachem (look.bands)
+const POSTS = 1.15; // co tyle metrów jest słupek balustrady (b.posts = jego kolor)
 const ATTIC = 60; // małe okienka obok siebie (facadeCells.js)
 const BLIND = 99;
 const shaded = new Map();
@@ -33,7 +35,7 @@ export function wallTools(batch, a, c, w, seed) {
   return { at, piece, level };
 }
 
-function loggia({ at, piece, level }, { from, to }, y, step, column, floor, { wall, rail, deep = DEPTH, proud = PROUD }) {
+function loggia({ at, piece, level }, { from, to }, y, step, column, floor, { wall, slab = wall, rail, posts, deep = DEPTH, proud = PROUD }) {
   const panes = Math.max(1, Math.round((to - from) / 2.7));
   const wide = (to - from) / panes;
   const high = [y + SLAB, y + step];
@@ -43,7 +45,7 @@ function loggia({ at, piece, level }, { from, to }, y, step, column, floor, { wa
   level(from, to, y + SLAB, 1, shade(wall, 0.5), -proud, deep);
   level(from, to, proud > PROUD ? y : y + step - 0.01, -1, shade(wall, 0.62), -proud, deep);
   const edge = proud > PROUD ? proud : 0;
-  piece(at(from, -edge), at(to, -edge), [y, y + SLAB], BLIND, wall);
+  piece(at(from, -edge), at(to, -edge), [y, y + SLAB], BLIND, slab);
   if (edge) { // boki balkonu, z zewnątrz i od środka
     for (const [s, back] of [[from, 0], [to, 1]]) {
       const ends = [at(s, 0), at(s, -proud)];
@@ -54,16 +56,35 @@ function loggia({ at, piece, level }, { from, to }, y, step, column, floor, { wa
   // Balustrada: przód, tył i wierzch, żeby z góry nie było widać na wylot.
   piece(at(from, -proud), at(to, -proud), [y + (edge ? SLAB : 0.08), y + RAIL], BLIND, rail);
   piece(at(to, 0.05 - proud), at(from, 0.05 - proud), [y + SLAB, y + RAIL], BLIND, shade(rail, 0.7));
+  if (!posts) return;
+  const count = Math.round((to - from) / POSTS);
+  const front = -proud - 0.02;
+  for (let k = 0; k <= count; k++) {
+    const s = from + 0.03 + ((to - from - 0.06) * k) / count;
+    piece(at(s - 0.03, front), at(s + 0.03, front), [y + SLAB, y + RAIL], BLIND, posts);
+  }
+  piece(at(from, front), at(to, front), [y + RAIL - 0.05, y + RAIL + 0.03], BLIND, posts);
+}
+
+// Podmurówka pod loggiami: cofnięta ciemna ściana, a między loggiami filary.
+function cellar({ at, piece, level }, { kind, from, to }, high, hex, dark) {
+  if (kind !== 'L') return piece(at(from), at(to), [0, high], BLIND, hex);
+  piece(at(from, DEPTH), at(to, DEPTH), [0, high], BLIND, dark);
+  piece(at(from), at(from, DEPTH), [0, high], BLIND, shade(hex, 0.8));
+  piece(at(to, DEPTH), at(to), [0, high], BLIND, shade(hex, 0.8));
+  return level(from, to, high, -1, shade(hex, 0.62), 0, DEPTH);
 }
 
 // Cała długa ściana według wzoru. tools: { batch, add, pipe } z districtModel.js.
 // entry = wzór ściany z wejściem: parter jest już gotowy, a loggie są płytkie.
 export function drawnSide(look, b, plan, { batch, add, pipe }, a, c, w, entry) {
   const { h, floors, seed } = plan;
-  const step = h / floors;
+  const tall = look.bands && !entry; // loggie zaczynają się zaraz nad podmurówką (b.basement)
+  const ground = tall ? b.basement ?? 0 : 0;
+  const step = tall ? (h - ground - LOFT) / (floors - 1) : h / floors;
   const wall = wallTools(batch, a, c, w, seed);
   const paint = painterOf(look, b, plan, w);
-  const top = look.attic ? floors - 1 : floors;
+  const top = look.attic && !(look.bands && entry) ? floors - 1 : floors;
   for (const [i, section] of sectionsOf(entry ?? look.side, w).entries()) {
     const { kind, from, to, accent } = section;
     const middle = (from + to) / 2;
@@ -71,12 +92,13 @@ export function drawnSide(look, b, plan, { batch, add, pipe }, a, c, w, entry) {
       pipe(from, h / 2, h, 1);
       continue;
     }
+    if (ground) cellar(wall, section, ground, paint.at(middle, 0), b.cellar ?? shade(paint.at(middle, 0), 0.5));
     for (let j = entry ? 1 : 0; j < top; j++) {
-      const y = step * j;
+      const y = ground + step * j;
       const hex = accent ? paint.second : paint.at(middle, j);
-      if (kind === 'L' && j > 0) {
-        const rail = look.rails ? (b.a && !look.patches && (i + j) % 3 === 0 ? b.a : look.rails[(seed + i * 5 + j * 7) % look.rails.length]) : paint.second;
-        loggia(wall, section, y, step, i, j, { wall: hex, rail, ...(entry && SHALLOW) });
+      if (kind === 'L' && (j > 0 || tall)) {
+        const rail = b.rail ?? (look.rails ? (b.a && !look.patches && (i + j) % 3 === 0 ? b.a : look.rails[(seed + i * 5 + j * 7) % look.rails.length]) : paint.second);
+        loggia(wall, section, y, step, i, j, { wall: tall ? paint.second : hex, slab: hex, rail, posts: b.posts, ...(entry && SHALLOW) });
         continue;
       }
       const id = kind === '-' ? BLIND : 20 + ((seed + i * 3 + j) % 20);
@@ -84,7 +106,8 @@ export function drawnSide(look, b, plan, { batch, add, pipe }, a, c, w, entry) {
       if (kind === 'W' || kind === 'L') add('sill', middle, y + step * 0.29, (to - from) * 0.34);
     }
   }
-  if (look.attic) {
+  if (tall) wall.piece(wall.at(0), wall.at(w), [h - LOFT, h], BLIND, paint.at(-1, 0));
+  else if (top < floors) {
     const cells = Math.max(1, Math.round(w / 3.05));
     for (let i = 0; i < cells; i++) wall.piece(wall.at((i * w) / cells), wall.at(((i + 1) * w) / cells), [step * top, h], ATTIC + ((seed + i) % 10), paint.at(-1, 0), i, top);
   }

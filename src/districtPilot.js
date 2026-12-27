@@ -36,7 +36,7 @@ const TOWER = 18; // wyższy "dom" to blok, którego OpenStreetMap nie opisał
 // Liczba pięter i wygląd są przybliżone. Wysokości w LoD1 uwzględniają część dachu.
 export function facadePlan(b,model) {
   const pitched = b.k==='house' && !model.flat && !model.roof && model.h<TOWER;
-  const h = pitched ? Math.max(2.42,model.h-Math.min(1.35,model.h*.15)) : model.h;
+  const h = pitched ? Math.max(2.42,model.h-Math.min(1.35,model.h*.15)) : model.h-(b.lift??0); // podniesiony parter nie podnosi dachu
   const block = b.k==='block' || h>11;
   const shed = (b.k==='garage' || b.k==='plain') && h<5;
   const floors = shed ? 1 : Math.max(1,Math.min(18,Math.round(h/(block?3.05:3.14))));

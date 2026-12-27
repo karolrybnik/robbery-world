@@ -3,6 +3,7 @@ import { boxOf } from './grid.js';
 import { closestOnSegment, insidePolygon, toPoints } from './marokoMap.js';
 
 export const FELL = { pull: 7.5, block: 3.1, floor: 2.9, wall: 0.2, slabs: 900, hole: 1.9, creak: 0.5 };
+const NICHE = { least: 0.03, most: 2 }; // metry: płytszej wnęki beton nie zasłania, a głębiej jest już wnętrze domu
 const ROOF = 1.5; // tyle metrów nad ścianami domku sięga jeszcze dach
 
 // Te budynki mają własne wnętrza albo misje, więc zostają całe.
@@ -91,43 +92,89 @@ export function fallOf([x, y, z], wall, { ring, middle, h, hit, dir, groundUnder
   return { shift: [dx, y - rest, dz, late], spin: [Math.cos(turn) * tilt, (r(8) - 0.5) * 0.7, Math.sin(turn) * tilt] };
 }
 
-// Betonowe kawałki, z których "zbudowany" jest dom: grubość ścian, stropy na każdym piętrze i drobny gruz w środku.
-// Kawałek: { at: [x, y, z], size: [długość, wysokość, grubość], turn (obrót), wall: [nx, nz] | null, tone: 'wall' | 'slab' | 'bit' | 'rod' }.
-// blockAt(x, y, z, top) = kawałek, z którym spada to miejsce elewacji albo (top) dachu.
-export function innards(ring, h) {
-  const [walls, slabs, bits] = [new Map(), new Map(), []];
+// Podział domu na pola ścian: każda ściana ma count pól wzdłuż i floors pięter.
+function gridOf(ring, h) {
   const floors = Math.max(1, Math.round(h / FELL.floor));
   const step = h / floors;
-  const floorOf = (y) => Math.max(0, Math.min(floors - 1, Math.floor(y / step)));
   const sides = ring.map(([ax, az], i) => {
     const [bx, bz] = ring[(i + 1) % ring.length];
     const length = Math.hypot(bx - ax, bz - az) || 1e-6;
     return { ax, az, length, dx: (bx - ax) / length, dz: (bz - az) / length, count: Math.max(1, Math.round(length / FELL.block)) };
   });
-  const deep = FELL.wall / 2 + 0.05;
+  return { sides, floors, step, floorOf: (y) => Math.max(0, Math.min(floors - 1, Math.floor(y / step))) };
+}
+
+// Wnęki elewacji (loggie, witryny): deep = Map "ściana,pole,piętro" → ile metrów w głąb domu sięga tam elewacja.
+// face ogląda jeden jej trójkąt: position[t...t+8] = jego rogi, base = poziom domu, nx i nz = w którą stronę patrzy.
+export function createNiches(ring, h) {
+  const { sides, floorOf } = gridOf(ring, h);
+  const deep = new Map();
+  function face(position, t, base, nx, nz) {
+    sides.forEach(({ ax, az, length, dx, dz, count }, i) => {
+      if (nx * dz - nz * dx < 0.9) return; // patrzy w inną stronę niż ta ściana
+      let [s0, s1, y0, y1, far] = [Infinity, -Infinity, Infinity, -Infinity, 0];
+      for (let n = t; n < t + 9; n += 3) {
+        const [x, y, z] = [position[n] - ax, position[n + 1] - base, position[n + 2] - az];
+        const s = x * dx + z * dz;
+        [s0, s1, y0, y1] = [Math.min(s0, s), Math.max(s1, s), Math.min(y0, y), Math.max(y1, y)];
+        far = Math.max(far, z * dx - x * dz);
+      }
+      if (far < NICHE.least || far > NICHE.most || s1 < 0.05 || s0 > length - 0.05 || y1 < 0 || y0 > h - 0.05) return;
+      const cell = (s) => Math.max(0, Math.min(count - 1, Math.floor((s / length) * count)));
+      for (let k = cell(s0 + 0.02); k <= cell(s1 - 0.02); k++) for (let floor = floorOf(y0 + 0.02); floor <= floorOf(y1 - 0.02); floor++) {
+        const key = `${i},${k},${floor}`;
+        deep.set(key, Math.max(deep.get(key) ?? 0, far));
+      }
+    });
+  }
+  return { deep, face };
+}
+
+// Betonowe kawałki, z których "zbudowany" jest dom: grubość ścian, stropy na każdym piętrze i drobny gruz w środku.
+// Kawałek: { at: [x, y, z], size: [długość, wysokość, grubość], turn (obrót), wall: [nx, nz] | null, tone: 'wall' | 'slab' | 'bit' | 'rod' }.
+// blockAt(x, y, z, top) = kawałek, z którym spada to miejsce elewacji albo (top) dachu.
+// niches = wynik createNiches: beton stoi za wnękami, a nie przed nimi.
+export function innards(ring, h, niches = new Map()) {
+  const [walls, slabs, bits] = [new Map(), new Map(), []];
+  const { sides, floors, step, floorOf } = gridOf(ring, h);
+  const deepest = Math.max(0, ...niches.values());
   sides.forEach(({ ax, az, length, dx, dz, count }, i) => {
     if (length < 0.4) return;
     const wall = [dz, -dx]; // na zewnątrz
     for (let k = 0; k < count; k++) for (let floor = 0; floor < floors; floor++) {
-      const s = ((k + 0.5) * length) / count;
-      walls.set(`${i},${k},${floor}`, { at: [ax + dx * s - wall[0] * deep, (floor + 0.5) * step, az + dz * s - wall[1] * deep], size: [length / count, step, FELL.wall], turn: Math.atan2(-dz, dx), wall, tone: 'wall' });
+      const key = `${i},${k},${floor}`;
+      const [from, to] = [Math.max(0.05, (k * length) / count), Math.min(length - 0.05, ((k + 1) * length) / count)]; // na rogu nie wychodzi przez sąsiednią ścianę
+      const s = (from + to) / 2;
+      const deep = FELL.wall / 2 + 0.05 + (niches.get(key) ?? 0);
+      walls.set(key, { at: [ax + dx * s - wall[0] * deep, (floor + 0.5) * step, az + dz * s - wall[1] * deep], size: [to - from, step, FELL.wall], turn: Math.atan2(-dz, dx), wall, tone: 'wall' });
     }
   });
 
-  const box = boxOf(ring.flat());
+  // Stropy leżą równo z najdłuższą ścianą: u = wzdłuż niej, v = w poprzek.
+  const { dx: ux, dz: uz } = sides.reduce((best, side) => (side.length > best.length ? side : best));
+  const local = (x, z) => [x * ux + z * uz, z * ux - x * uz];
+  const world = (u, v) => [u * ux - v * uz, u * uz + v * ux];
+  const box = boxOf(ring.flatMap(([x, z]) => local(x, z)));
+  for (const [min, max] of [['minX', 'maxX'], ['minZ', 'maxZ']]) {
+    const inset = Math.min(deepest, (box[max] - box[min]) / 4);
+    box[min] += inset;
+    box[max] -= inset;
+  }
   const [wide, long] = [box.maxX - box.minX, box.maxZ - box.minZ];
   const cell = Math.max(FELL.block, Math.sqrt((wide * long * floors) / FELL.slabs));
   const [nx, nz] = [Math.max(1, Math.round(wide / cell)), Math.max(1, Math.round(long / cell))];
   const [sx, sz] = [wide / nx, long / nz];
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const [x, z] = [box.minX + (i + 0.5) * sx, box.minZ + (j + 0.5) * sz];
+    const [u, v] = [box.minX + (i + 0.5) * sx, box.minZ + (j + 0.5) * sz];
+    const [x, z] = world(u, v);
     if (toRing(x, z, ring) > -Math.min(sx, sz) * 0.42) continue;
-    for (let floor = 1; floor <= floors; floor++) slabs.set(`${i},${j},${floor}`, { at: [x, floor * step - 0.16, z], size: [sx, 0.2, sz], turn: 0, wall: null, tone: 'slab' });
+    for (let floor = 1; floor <= floors; floor++) slabs.set(`${i},${j},${floor}`, { at: [x, floor * step - 0.16, z], size: [sx, 0.2, sz], turn: Math.atan2(-uz, ux), wall: null, tone: 'slab' });
     for (let n = 0; n < Math.min(6, floors + 3); n++) {
       const r = (salt) => chance(i, n, j, salt);
       const size = 0.25 + 0.75 * r(1) ** 2;
-      const at = [x + (r(2) - 0.5) * sx, (0.15 + 0.8 * r(3)) * h, z + (r(4) - 0.5) * sz];
-      if (toRing(at[0], at[2], ring) > -0.6) continue;
+      const [bx, bz] = world(u + (r(2) - 0.5) * sx, v + (r(4) - 0.5) * sz);
+      const at = [bx, (0.15 + 0.8 * r(3)) * h, bz];
+      if (toRing(bx, bz, ring) > -0.6 - deepest) continue;
       bits.push(r(5) < 0.24
         ? { at, size: [0.035, 0.9 + 1.6 * r(6), 0.035], turn: r(7) * 6.28, wall: null, tone: 'rod' }
         : { at, size: [size, size * (0.4 + 0.5 * r(6)), size * (0.6 + 0.5 * r(8))], turn: r(7) * 6.28, wall: null, tone: 'bit' });
@@ -149,7 +196,8 @@ export function innards(ring, h) {
       const far = Math.hypot(x - ax - dx * along, z - az - dz * along);
       if (far < (best?.far ?? Infinity)) best = { far, key: `${i},${Math.min(count - 1, Math.floor((along / length) * count))},${floorOf(y)}` };
     });
-    const [i, j] = [Math.floor((x - box.minX) / sx), Math.floor((z - box.minZ) / sz)];
+    const [u, v] = local(x, z);
+    const [i, j] = [Math.floor((u - box.minX) / sx), Math.floor((v - box.minZ) / sz)];
     const slab = (top || best.far > 0.45) && insidePolygon(x, z, ring) && slabs.get(`${i},${j},${Math.min(floors, floorOf(y) + 1)}`);
     if (slab || !top) return slab || walls.get(best.key);
     if (!eaves.has(best.key)) eaves.set(best.key, { ...walls.get(best.key), wall: null });

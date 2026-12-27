@@ -23,6 +23,12 @@ export function place(parent, x, z, turn, base, look = skin) {
   };
 }
 
+// Układ jednej ściany: x wzdłuż niej, z na zewnątrz to wartości ujemne. edge = [a, b] z obrysu domu.
+export function frontPlace(scene, [a, b], base) {
+  const m = place(scene, a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), base);
+  return { ...m, length: Math.hypot(b[0] - a[0], b[1] - a[1]) };
+}
+
 export function repeated(material) {
   material.map.wrapS = material.map.wrapT = THREE.RepeatWrapping;
   return material;

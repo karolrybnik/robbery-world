@@ -1,5 +1,23 @@
 # Robbery World: co już zrobiliśmy
 
+## Przejazd między blokami Orzepowicka 20 i 22 (27 grudnia 2026)
+
+Miejsce przerobione na wzór zdjęcia od użytkownika. Mapa z OpenStreetMap zostaje bez zmian: `withPassage` w `orzepowickaPassage.js` poprawia ją po wczytaniu (`marokoLoad.js`).
+
+- **Budynki:** szara stacja transformatorowa przy bloku 22 (było: domek), stary budynek ze stromym dachem przy bloku 20 (było: płaski dach), nowe kolory i balkony bloków 20, 22 i żółtego za nimi (wygląd `estate` w `drawnFacades.js`).
+- **Podwórko:** jezdnia i chodnik z kostki, krawężniki, schody z balustradą do obu klatek bloku 20, słupki, barierki, donice, stojak z rowerem, skrzynka gazowa, lustro i plac zabaw. Po schodach i podeście się chodzi (`entryHeight`), a balustrady, słupki i donice zatrzymują gracza.
+- **Pliki:** `orzepowickaPassage.js` (liczby), `orzepowickaPassageModel.js` (podwórko), `orzepowickaHouses.js` (stacja, stary budynek, napis i okienka piwnic). Testy: `tests/passage.test.js`.
+- Parter bloku 20 jest o 1,25 m wyżej (`lift`), bo na zdjęciu do drzwi prowadzą schody. Dach został na swojej wysokości.
+- **Wymyślone:** strony, których nie widać na zdjęciu (podwórko za stacją, tył starego budynku, druga klatka bloku 20), i dokładne ustawienie placu zabaw.
+- **Uproszczenie:** w grafice Niskiej i Oryginalnej bloki mają proste elewacje, reszta jest taka sama.
+
+### Poprawki burzenia (27 grudnia 2026)
+
+- **Wnęki balkonów** po trafieniu nie tracą koloru. Beton ze środka domu stał tuż za ścianą i zasłaniał głębsze miejsca, a teraz cofa się za nie: `createNiches` w `fellPlan.js` mierzy głębokość elewacji na każdym polu ściany.
+- **Nic nie zostaje w powietrzu.** Wcześniej gra zgadywała po położeniu, do którego domu należy rura, szyld albo osobny model, i na styku dwóch domów się myliła. Teraz każdy taki element pamięta swój dom (`userData.houses` w `districtModel.js`, `userData.house` w `marokoBuildings.js`), a `fellCut.js` z tego korzysta.
+- **Stropy** leżą równo ze ścianami. Wcześniej w domach stojących ukosem wystawały przez elewację jako ciemne trójkąty.
+- Testy: `tests/felling.test.js`.
+
 ## Poprawki po nocnych zmianach (27 grudnia 2026)
 
 - **Bazooka i radiowóz:** trafienie radiowozu w czasie pościgu zawieszało grę. Goniący radiowóz nie ma trasy (`route`), a zwykłe auto obok wraku o nią pytało (`roomBehind` w `marokoLife.js`). Teraz taki wrak to zwykła przeszkoda.

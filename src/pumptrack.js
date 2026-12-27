@@ -4,6 +4,7 @@ import { closestOnSegment, toPoints } from './marokoMap.js';
 import { centerLine } from './track.js';
 import { onRamp, rampHeight } from './ramp.js';
 import { parkHeight } from './skatepark.js';
+import { entryHeight } from './orzepowickaPassage.js';
 import { railHeight } from './railway.js';
 import { stadiumHeight } from './stadium.js';
 import { depthAt } from './lake.js';
@@ -109,7 +110,7 @@ function nearest(x, z) {
 // Lokalne przeszkody są nałożone na wysokości NMT.
 export function groundAt(x, z) {
   const spot = nearest(x, z);
-  if (!spot) return onRamp(x, z) ? rampHeight(x, z) : terrainAt(x,z)+parkHeight(x, z)+stadiumHeight(x, z)+railHeight(x, z)-depthAt(x, z); // pod wodą stoi się na dnie
+  if (!spot) return onRamp(x, z) ? rampHeight(x, z) : terrainAt(x,z)+parkHeight(x, z)+stadiumHeight(x, z)+railHeight(x, z)+entryHeight(x, z)-depthAt(x, z); // pod wodą stoi się na dnie
   const { half, slope, base, berm } = PUMP;
   const side = Math.max(-half, Math.min(half, spot.side));
   const outside = -Math.sign(spot.bank) * side; // zakręt w prawo: wyżej jest lewa strona
